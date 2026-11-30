@@ -1,0 +1,4 @@
+.DS_Store
+*.zip
+# Athlete names: run in Supabase, never publish
+supabase/seed.sql

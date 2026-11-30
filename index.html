@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alpha Coach HQ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, polished club app — matches the user's GymHQ-style reference
+   IDEA: an iPad coaching hub; tile menu up top, cards below
+   PICTURE: the working tool — tile grid and athlete/plan/drill cards
+   COLOUR and TYPE: blush ground, pink→purple gradient for active/primary, Inter throughout
+   LAYOUT: header with role switch, 4-column tile grid, page title + subtitle, toolbar, stacked cards */
+:root{color-scheme:light dark;--bg:light-dark(#fdf5f9,#17141a);--card:light-dark(#fff,#221e26);--ink:light-dark(#1f1d2b,#f3eff5);--mute:light-dark(#6b6872,#aaa4b0);--line:light-dark(#f1e1ea,#3a3340);--soft:light-dark(#f4f2f5,#2d2832);--pink:#d9479f;--pinkbg:light-dark(#fce6f2,#3b2433);--grad:linear-gradient(90deg,#d4af37,#b8932b);--ok:#1f9d55;--okbg:light-dark(#e3f7ec,#1d3327);--bad:#e0335a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:22px max(3vw,14px) 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.logo{font:italic 900 30px Inter;letter-spacing:-.5px;text-shadow:2px 2px 0 #b8932b;margin:0}
+.hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:600 14px Inter;padding:8px 14px;border-radius:99px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--grad);color:#fff}
+.gear{width:48px;height:48px;border-radius:50%;border:0;background:var(--pinkbg);color:var(--pink);cursor:pointer;display:grid;place-items:center}
+.live{font-size:13px;color:var(--mute);margin:0 0 16px}.live b{color:var(--ok)}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:light-dark(#f9e8f2,#241d28);padding:18px;border-radius:24px;margin-bottom:30px}
+.tile{background:var(--card);border:0;border-radius:16px;padding:16px 8px;display:grid;justify-items:center;gap:6px;font:600 15px Inter;color:var(--ink);cursor:pointer;box-shadow:0 2px 6px rgba(140,60,120,.07);min-height:88px;text-align:center}
+.tile.on{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(170,70,200,.3)}
+h1{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 4px}h3{font-size:18px;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 18px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.search{flex:1 1 260px;position:relative}.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.search input{width:100%;padding-left:48px}
+input,select,textarea{font:16px Inter;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:48px}
+textarea{width:100%;min-height:110px}
+.btn{font:700 16px Inter;border:0;border-radius:12px;padding:12px 20px;min-height:48px;cursor:pointer;background:var(--grad);color:#fff;display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none}
+.btn.ghost{background:var(--soft);color:var(--ink);font-weight:600}
+.btn.green{background:var(--okbg);color:var(--ok)}
+.btn.full{width:100%;font-size:19px;margin-bottom:22px}
+.btn svg.i{width:20px;height:20px}
+.btn[disabled]{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #b8932b;outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:18px}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.acts{display:flex;gap:2px;flex:none}.acts button{background:none;border:0;color:var(--mute);width:44px;height:44px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
+.acts button:hover{background:var(--soft);color:var(--ink)}
+.name{font-size:24px;font-weight:700;margin:0}
+.meta{color:var(--pink);font-weight:600;margin:2px 0 14px}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 8px;text-transform:uppercase;letter-spacing:.3px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--soft);border-radius:8px;padding:6px 12px;font-size:15px}
+.chip.p{background:var(--pinkbg);color:var(--pink);font-weight:600}
+.well{display:inline-block;background:light-dark(#fdf0f5,#2e2229);border-radius:14px;padding:12px 16px;margin-top:16px}
+.well b.t{color:var(--pink);display:flex;gap:8px;align-items:center;margin-bottom:8px}.well b.t svg{width:20px;height:20px}
+.well span.s{display:inline-block;background:var(--card);border-radius:10px;padding:6px 14px;margin-right:8px;color:var(--mute);font-size:15px}
+.well span.s b{color:var(--bad);margin-left:6px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.status button{border:0;background:var(--soft);color:var(--ink);font:600 15px Inter;padding:10px 14px;border-radius:10px;min-height:44px;cursor:pointer}
+.status button.on{background:var(--pink);color:#fff}
+.rc{padding:16px 0;border-bottom:1px solid var(--line)}.rc:first-child{padding-top:0}.rc:last-child{border:0}
+.time{display:flex;gap:10px;align-items:center;margin-top:10px;color:var(--pink);font-size:14px}
+.time input{border-color:var(--pink)}
+.foot{font-style:italic;color:var(--mute);font-size:14px}
+.sec{color:var(--pink);font-weight:700;font-size:16px;margin:8px 0 12px;text-transform:uppercase;letter-spacing:.3px}
+.pi{width:56px;height:56px;border-radius:14px;background:var(--grad);color:#fff;display:grid;place-items:center;flex:none}
+.st{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;min-height:52px}
+.st .n{background:var(--pinkbg);color:var(--pink);font-weight:700;font-size:14px;border-radius:6px;width:30px;height:30px;display:grid;place-items:center;flex:none}
+.st .tm{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
+.play{border:0;background:var(--grad);color:#fff;border-radius:99px;padding:6px 12px;font:600 13px Inter;cursor:pointer;display:inline-flex;gap:4px;align-items:center;flex:none;min-height:34px}.play svg{width:14px;height:14px;fill:#fff}
+.ptable{width:100%;border-collapse:separate;border-spacing:0 8px}.ptable th{font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--mute);padding:0 12px}.ptable td{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px;vertical-align:top}.ptable td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px;font-weight:700;width:26%}.ptable td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}.ptable td.tt{white-space:nowrap;color:var(--pink);font-weight:600;width:110px}.ptable .d{white-space:pre-line}.ptable .chips{margin-top:8px}.ptable .chip{font-size:13px;padding:3px 9px}
+@media(max-width:640px){.ptable thead{display:none}.ptable tr{display:grid;grid-template-columns:1fr auto;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}.ptable td{border:0!important;border-radius:0!important;width:auto!important}.ptable td:nth-child(3){grid-column:1/-1;padding-top:0}}
+.rotv{margin-top:8px;border:1px dashed var(--pink);border-radius:12px;padding:10px}.rotv>b{color:var(--pink);font-size:14px}.rv{display:flex;gap:10px;align-items:flex-start;margin-top:8px}.rv .n{background:var(--pinkbg);color:var(--pink);font-weight:700;font-size:13px;border-radius:6px;width:26px;height:26px;display:grid;place-items:center;flex:none}
+.rots{grid-column:1/-1;border:1px dashed var(--pink);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--card)}.rots[hidden]{display:none}.rot{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;padding:8px;border-radius:10px;background:var(--soft)}.rot .rdr{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rot .rx{font-size:18px}.form .rtog,.rtog{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}.rtog input,.cbx{min-height:auto;width:20px;height:20px;accent-color:#b8932b}
+.team{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.team h2{color:var(--pink);margin:0}
+.pg td{padding:6px}.pg th.r{text-align:center}.pg select{min-height:38px;padding:4px 8px;font-size:14px;border-radius:8px;min-width:118px}.pg .v100{background:#e3f7ec;color:#1f7a45;font-weight:700}.pg .v75{background:#eef7e3}.pg .v50{background:#fff6dc}.pg .v25{background:#fdeee3}
+.weeks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.wkb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font:600 13px Inter;cursor:pointer;min-height:44px;text-align:left}.wkb.open{background:var(--pinkbg);color:var(--pink);border-color:transparent}.wkb.closed{background:var(--soft);color:var(--mute);text-decoration:line-through}.wkb:disabled{cursor:default}
+.kd{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;margin:4px 4px 0 0;background:#f6efd9;color:#7a5c12}.kd.Closed,.kd.Holiday{background:var(--soft);color:var(--mute)}.kd.Competition{background:#111111;color:#d4af37}
+.termtag{display:inline-block;background:var(--grad);color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:4px 12px}
+.kpi{background:var(--pinkbg);border-radius:12px;padding:12px 14px;margin:6px 0 10px}.kpi b{color:var(--pink)}
+.flag{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;border-radius:99px;padding:4px 10px;margin:6px 6px 0 0}.flag.inj{background:#fde4e8;color:#c0223f}.flag.abs{background:#fff2d9;color:#9a5b00}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}.sr textarea{grid-column:1/-1;min-height:80px}.sr .rdr{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sr .rdr select{min-height:40px;font-size:14px}.sr .rx{border:0;background:var(--card);border-radius:10px;cursor:pointer;font-size:22px;color:var(--mute)}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;padding:0 0 0 4px}
+.ws{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}.ws .ch{align-items:center}.ws input[type=number]{width:84px;min-height:40px}
+.notes{background:var(--soft);border-radius:12px;padding:12px 14px;font-style:italic;color:var(--mute);margin-top:6px}
+.prog{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--grad)}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.thumb{aspect-ratio:16/9;border-radius:14px;background:#1f1d2b;display:grid;place-items:center;overflow:hidden;margin-bottom:14px;position:relative;cursor:pointer;border:0;width:100%;padding:0;color:#fff}
+.thumb video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.thumb .ov{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent 40%,rgba(0,0,0,.45))}
+.thumb .ov span{width:60px;height:60px;border-radius:50%;background:var(--grad);display:grid;place-items:center}.thumb .ov svg{fill:#fff;stroke:none}
+.week{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:180px}
+.day.today{border:2px solid var(--pink)}
+.mini{background:var(--soft);border-radius:10px;padding:10px;margin-top:8px;font-size:14px}
+.mini button{border:0;background:var(--card);color:var(--pink);font:600 13px Inter;border-radius:8px;padding:6px 10px;margin-top:6px;cursor:pointer;min-height:32px}
+.focus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;background:var(--grad);border-radius:20px;padding:18px;margin-bottom:18px;color:#fff;font-weight:700}
+.focus input{width:100%;margin-top:6px;border:0;background:#fff;color:#1f1d2b}
+.clock{background:var(--grad);color:#fff;border-radius:24px;padding:30px 16px;text-align:center}
+.big{font:800 clamp(80px,20vw,170px)/1 Inter;font-variant-numeric:tabular-nums;letter-spacing:-3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.stat b{display:block;font-size:30px;line-height:1.1}.stat span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute)}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.low{color:var(--bad);font-weight:700}
+dialog{border:0;border-radius:22px;padding:24px;width:min(620px,94vw);max-height:90vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(40,10,40,.45)}
+dialog video{width:100%;border-radius:12px;background:#000;max-height:60vh}
+.form{display:grid;gap:12px}.form label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}.checks label{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 12px;font-weight:500;cursor:pointer}
+.checks input,.cb{min-height:auto;width:20px;height:20px;accent-color:#b8932b}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1f1d2b;color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:92vw}
+.toast.on{opacity:1}
+.empty{color:var(--mute);text-align:center;padding:30px}
+#printArea{display:none}
+.sheet{background:#fff;color:#111;border-radius:12px;padding:28px;font-size:14px}.sheet h2,.sheet h3{color:#111}.sheet td,.sheet th{border-color:#ddd;color:#111}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}.sheet{padding:0}}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:8px}.tile{font-size:13px;min-height:76px}.name{font-size:20px}}
+@media(max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* ---------- Sleek theme (overrides) ---------- */
+:root{--bg:light-dark(#f6f6f8,#111114);--card:light-dark(#ffffff,#1a1a1f);--ink:light-dark(#18181b,#f4f4f5);--mute:light-dark(#71717a,#a1a1aa);--line:light-dark(#e9e9ee,#2a2a31);--soft:light-dark(#f3f3f6,#222228);--pink:#d6338f;--pinkbg:light-dark(#fdf0f7,#2a1a24);--acc:#7c3aed;--grad:linear-gradient(135deg,#e0409b,#7c3aed)}
+body{font:15px/1.55 Inter,system-ui,sans-serif;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1320px;padding:18px max(2.4vw,14px) 60px}
+header{padding:4px 0 14px;margin-bottom:0;border-bottom:1px solid var(--line)}
+.logo{font:800 20px Inter;letter-spacing:.02em;text-shadow:none;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:normal}
+.seg{padding:3px;border-radius:10px;background:var(--soft);border:0}
+.seg button{font:600 13px Inter;min-height:34px;padding:6px 12px;border-radius:8px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.gear{width:38px;height:38px;border-radius:10px;background:var(--soft);color:var(--mute)}.gear svg.i{width:20px;height:20px}
+.live{font-size:12px;margin:10px 0 18px}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:start}
+.tiles{display:flex;flex-direction:column;gap:2px;background:none;padding:0;border-radius:0;margin:0;position:sticky;top:16px}
+.tile{display:flex;align-items:center;gap:12px;min-height:40px;padding:8px 12px;border-radius:10px;background:none;box-shadow:none;font:500 14px Inter;color:var(--mute);text-align:left;justify-items:start}
+.tile svg.i{width:18px;height:18px;flex:none;stroke-width:1.8}
+.tile:hover:not(.on){background:var(--soft);color:var(--ink);transform:none}
+.tile.on{background:var(--pinkbg);color:var(--pink);font-weight:600;box-shadow:none}
+h1{font-size:clamp(24px,2.6vw,30px);font-weight:700;letter-spacing:-.025em;margin-bottom:4px}
+h2{font-size:18px;font-weight:650;letter-spacing:-.015em}h3{font-size:16px;font-weight:650}
+.sub{font-size:14px;margin-bottom:20px}
+.card{border-radius:14px;padding:20px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(16,16,24,.04)}
+.name{font-size:18px!important;font-weight:650;letter-spacing:-.015em}
+.meta{font-size:13px;font-weight:600;margin-bottom:10px}
+.lbl{font-size:11px;letter-spacing:.06em;margin:14px 0 6px}
+input,select,textarea{font-size:15px;min-height:42px;padding:9px 12px;border-radius:10px;border-color:var(--line);background:var(--card)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.btn{font:600 14px Inter;min-height:42px;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--card)}
+.btn:hover{opacity:.9}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.green{background:var(--okbg);color:var(--ok);border:0}
+.btn.full{font-size:15px}
+.btn svg.i{width:17px;height:17px}
+.acts button{width:36px;height:36px;border-radius:8px}.acts svg.i{width:18px;height:18px}
+.chip{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft)}
+.chip.p{background:var(--pinkbg)}
+.status button{font:600 13px Inter;min-height:38px;padding:8px 12px;border-radius:8px;background:var(--soft)}
+.status button.on{background:var(--ink);color:var(--card)}
+.status button.on[data-k=P]{background:#16a34a;color:#fff}.status button.on[data-k=A]{background:#dc2626;color:#fff}.status button.on[data-k=T]{background:#d97706;color:#fff}.status button.on[data-k=L]{background:#7c3aed;color:#fff}
+.rc{padding:14px 0}
+.team{margin:22px 0 10px}.team h2{color:var(--ink);font-size:17px}
+.team h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grad);margin-right:10px;vertical-align:middle}
+.sec{font-size:12px;letter-spacing:.06em}
+.pi{width:40px;height:40px;border-radius:10px}.pi svg.i{width:20px;height:20px}
+.kpi{border-radius:10px;padding:10px 12px;font-size:14px;background:var(--pinkbg)}
+.notes{border-radius:10px;font-size:14px}
+.ptable td{padding:10px 12px;font-size:14px}.ptable td:first-child{font-weight:600}
+.play{background:var(--pinkbg);color:var(--pink);font-weight:600}.play svg{fill:var(--pink)}
+.stat{border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,16,24,.04)}.stat b{font-size:26px;letter-spacing:-.02em;font-weight:700}.stat span{font-size:13px}
+.well,.mini{border-radius:10px}
+.mini button{border:1px solid var(--line);color:var(--ink);font-weight:500}
+.flag{font-size:12px;padding:3px 9px}
+.focus{border-radius:14px;padding:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:13px}
+.focus input{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.day{border-radius:12px;padding:10px}.day.today{border:1.5px solid var(--pink)}
+.termtag{font-size:12px;padding:3px 10px}
+.pg select{min-height:34px;font-size:13px;border-radius:8px}
+.pg .v100{background:#ecfdf3}.pg .v75{background:#f3fbe9}.pg .v50{background:#fffbeb}.pg .v25{background:#fff4ed}
+.wkb{border-radius:8px;min-height:40px}
+dialog{border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+dialog::backdrop{background:rgba(15,15,20,.35);backdrop-filter:blur(3px)}
+.checks label{border-radius:8px;padding:6px 10px;font-size:14px}
+.sr,.ws{border-radius:12px}
+.toast{border-radius:10px;font-size:14px;padding:10px 16px}
+.thumb{border-radius:12px}
+@media(max-width:900px){.app{grid-template-columns:1fr;gap:16px}.tiles{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px;scrollbar-width:none}.tile{flex:none;padding:8px 12px;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:38px}.tile.on{border-color:transparent}}
+@media(max-width:700px){.tiles{display:flex;padding:0 0 4px}.tile{font-size:13px;min-height:38px}}
+
+/* ---------- White, black & gold ---------- */
+:root{--bg:light-dark(#ffffff,#0c0c0d);--card:light-dark(#ffffff,#161617);--ink:light-dark(#111111,#f5f5f4);--mute:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#ececec,#2a2a2a);--soft:light-dark(#f6f6f6,#1f1f20);--pink:light-dark(#9a7613,#d4af37);--pinkbg:light-dark(#fbf6e8,#2a2414);--acc:#b8932b;--gold:#c9a227;--grad:linear-gradient(135deg,#e2c25b,#b8932b 55%,#8f6d14)}
+body{background:var(--bg)}
+.logo{background:none;color:var(--ink);-webkit-background-clip:initial;background-clip:initial;font:800 19px Inter;letter-spacing:.14em}
+.logo::after{content:"";display:block;width:28px;height:3px;border-radius:2px;background:var(--grad);margin-top:4px}
+header{border-bottom:1px solid var(--line)}
+.tile.on{background:var(--ink);color:var(--bg)}
+.tile.on svg.i{color:var(--gold)}
+.btn{background:var(--ink);color:var(--bg)}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.team h2::before{background:var(--gold)}
+.termtag{background:var(--ink);color:var(--gold)}
+.kpi{background:var(--pinkbg);border-left:3px solid var(--gold)}
+.kpi b{color:var(--pink)}
+.play{background:var(--ink);color:#fff}.play svg{fill:var(--gold)}
+.chip.p{background:var(--pinkbg);color:var(--pink)}
+.pi{background:var(--ink);color:var(--gold)}
+.status button.on[data-k=L]{background:#6b6b6b}
+.rotv{border-color:var(--gold)}.rots{border-color:var(--gold)}
+.day.today{border-color:var(--gold)}
+.kd{background:var(--pinkbg);color:var(--pink)}.kd.Competition{background:var(--ink);color:var(--gold)}
+.thumb .ov span{background:var(--gold)}
+.prog i{background:var(--grad)}
+.stat b{color:var(--ink)}
+.focus{border-top:3px solid var(--gold)}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.18)}
+.seg button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.wkb.open{background:var(--pinkbg);color:var(--pink)}
+.live b{color:#1f9d55}
+.flag.inj{background:#fdecec;color:#b42318}
+@media(max-width:900px){.tile.on{background:var(--ink);color:var(--bg)}}
+
+/* nav: no sideways scrolling on narrow screens */
+@media(max-width:900px){.tiles{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible;padding:0;position:static}.tile{flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;padding:9px 4px;min-height:58px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:12px;line-height:1.2}.tile svg.i{width:18px;height:18px}.tile.on{border-color:var(--ink)}}
+@media(max-width:520px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{font-size:11.5px;min-height:56px}}
+
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cdh{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;padding:4px 6px}
+.cday{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:104px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit;overflow:hidden}
+.cday:hover{border-color:var(--gold)}
+.cday.out{opacity:.45}.cday.off{background:var(--soft)}
+.cday.today{border:2px solid var(--gold)}
+.cn{font-weight:700;font-size:13px}.cday.today .cn{color:var(--pink)}
+.cw{position:absolute;top:6px;right:6px;font-size:10px;font-weight:700;background:var(--ink);color:var(--gold);border-radius:6px;padding:1px 6px}
+.cph,.ckd,.chol{font-size:10.5px;font-weight:600;border-radius:6px;padding:2px 5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cph{background:var(--gold);color:#111}.ckd{background:var(--pinkbg);color:var(--pink)}.ckd.Competition{background:var(--ink);color:var(--gold)}.ckd.Closed,.ckd.Holiday{background:#e5e5e5;color:#444}.chol{color:var(--mute);background:none;padding:0}
+.ccl{display:flex;flex-wrap:wrap;gap:2px;margin-top:auto}.ccl i{font-style:normal;font-size:10px;font-weight:600;background:var(--ink);color:#fff;border-radius:5px;padding:1px 5px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+@media(max-width:640px){.cday{min-height:64px;padding:4px;border-radius:8px}.cph,.ckd{font-size:0;padding:0;height:5px;border-radius:3px}.chol{display:none}.cw{font-size:9px;top:3px;right:3px;padding:0 4px}.ccl i{font-size:0;width:6px;height:6px;padding:0;border-radius:50%}.cdh{font-size:10px;padding:2px}}
+
+/* compact roll call */
+.rc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:9px 0}
+.rc>b{flex:1 1 200px;font-size:16px!important}.rc>br{display:none}.rc .status{margin:0}.rc .status button{min-height:36px;padding:6px 11px}
+.rc .flag{margin:0}.rc .time{flex-basis:100%;margin:2px 0 0}
+
+.rmv{background:none!important;border:1px solid var(--line)!important;color:var(--mute)!important;width:36px;padding:0!important;display:grid;place-items:center}.rmv:hover{color:#b42318!important;border-color:#f3c3c3!important}.rmv svg.i{width:16px;height:16px}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#d92d20;color:#fff;font-size:11px;font-weight:700;margin-left:6px;vertical-align:1px}
+
+/* ---------- login ---------- */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)}.auth[hidden]{display:none}
+.authcard{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px 26px;box-shadow:0 10px 40px rgba(0,0,0,.06)}
+.authcard h1{font-size:24px;margin:0 0 4px}.authcard .form{gap:14px}.authcard .btn{width:100%}
+.authcard .err{color:#b42318;font-size:14px;min-height:20px;margin:0}
+.linkbtn{background:none;border:0;color:var(--mute);font:500 13px Inter;text-decoration:underline;cursor:pointer;padding:8px 0;min-height:auto}
+.whoami{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.whoami button{background:none;border:0;color:var(--mute);font:500 12px Inter;text-decoration:underline;cursor:pointer;padding:0}
+.cred{background:var(--soft);border-radius:12px;padding:14px 16px;font:500 15px/1.7 ui-monospace,Menlo,monospace}
+.seg[hidden]{display:none}
+</style></head><body>
+<div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
+<div class="wrap" id="app" hidden>
+<header><p class="logo" id="logo">COACH HQ</p><div class="hr"><div class="seg" id="seg"></div><button class="gear" id="gear" aria-label="Settings"></button></div></header>
+<p class="live" id="live">Connecting…</p>
+<div class="app"><nav class="tiles" id="tiles" aria-label="Sections"></nav>
+<main id="main"></main></div>
+</div>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const iso=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+const TODAY=iso(new Date());
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const dow=d=>(new Date(d+'T12:00').getDay()+6)%7;
+const addD=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
+const monday=d=>addD(d,-dow(d));
+const nice=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._);t._=setTimeout(()=>t.classList.remove('on'),2600)};
+const isUrl=u=>/^https:\/\//.test(u||'');
+const SURL={};
+const vsrc=x=>{if(!x||!x.asset)return '';const u=SURL[x.asset];if(u)return u;if(u!==null&&sb){SURL[x.asset]=null;sb.storage.from('media').createSignedUrl(x.asset,6*3600).then(({data})=>{if(data&&data.signedUrl){SURL[x.asset]=data.signedUrl;soft()}else delete SURL[x.asset]})}return ''};
+const P={users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.5.5 4 2.5 4 5.5"/>',
+clip:'<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/>',
+heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+pie:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/>',
+book:'<path d="M2 5c4-1 7 0 10 2 3-2 6-3 10-2v14c-4-1-7 0-10 2-3-2-6-3-10-2zM12 7v14"/>',
+pencil:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6M16 8h4v4"/>',
+cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+note:'<path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/>',
+print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+star:'<path d="M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.6 3 1-6.1L3 9.5l6.3-.9z"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>',
+edit:'<path d="M20 14v6H4V4h6"/><path d="M9 15l1-4 8-8 3 3-8 8z"/>',
+trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v8M14 10v8"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',play:'<path d="M7 4l13 8-13 8z"/>',
+video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>',
+film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+folder:'<path d="M3 6h6l2 2h10v12H3z"/>',layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',band:'<rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10 12h.01M12 10h.01M12 14h.01M14 12h.01"/>',away:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 14l6 4M15 14l-6 4"/>',flagI:'<path d="M5 21V4h11l-1.5 4L16 12H5"/>',grad:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'};
+const I=k=>`<svg class="i" viewBox="0 0 24 24">${P[k]}</svg>`;
+
+/* ---------- data ---------- */
+const SPEC={seasons:'arr',hwdone:'arr',removals:'arr',incidents:'arr',athletes:'arr',plans:'arr',drills:'arr',shifts:'arr',homework:'arr',checkins:'arr',templates:'arr',courses:'arr',docs:'arr',cdone:'arr',injuries:'arr',absences:'arr',attendance:'map',notes:'map'};
+const CFG0={club:'ALPHA CHEER',levels:['Tiny Prep','Mini Prep','Youth Prep','Elite Novice','Elite'],prep:['Tiny Prep','Mini Prep','Youth Prep'],events:['Stunts','Tumbling','Jumps','Pyramid','Dance','Motions','Tosses','Flexibility'],positions:['Flyer','Main Base','Side Base','Back Spot','Front Spot','Tumbler'],skillLevels:{'Level 1':['Forward Roll','Backward Roll','Straddle Roll','Handstand','Handstand Forward Roll','Bridge / Backbend','Backbend Kick-over','Cartwheel','Round Off','Front Limber','Front Walkover','Back Walkover','Back Extension Roll'],'Level 2':['Standing BHS','BHS Step-out','Back Walkover BHS','Round Off BHS','RO BHS Series','Front Walkover RO BHS','Jump to BHS'],'Level 3':['Back Tuck','RO BHS Tuck','Standing Tuck','Punch Front','Aerial','BHS Series to Tuck'],'Level 4+':['Layout','RO BHS Layout','Standing BHS Tuck','Toe Pitch Back Tuck','Full','RO BHS Full']},classSkill:{'Tiny Prep':'Level 1','Mini Prep':'Level 1','Youth Prep':'Level 1','Elite Novice':'Level 2','Elite':'Level 3'},focus:{week:'',month:''},coaches:['Sam','Ana','Jordan']};
+const blank=()=>({...JSON.parse(JSON.stringify(CFG0)),seasons:[],hwdone:[],removals:[],incidents:[],athletes:[],plans:[],drills:[],shifts:[],homework:[],checkins:[],templates:[],courses:[],docs:[],cdone:[],injuries:[],absences:[],attendance:{},notes:{}});
+/* Prep worksheet — from the Alpha Cheer Grade 1 Tiny/Mini coaching book */
+const RC={a:'Roll Call & 5 Min Warm-up Game',m:10,desc:'Introduce yourself and each athlete, and the lesson goal.\nGet kids to say: "I am kind to others, I am ready to listen & I am ready to Cheer".\nWarm-up 30s on / 10–15s off: high knees, butt kicks, side hops, squats. Encourage counts but no pressure. Coaches model and do it with them.',skills:[]};
+const CD={a:'Cool Down & Stretch',m:5,desc:'',skills:[]};
+const PREP={1:{rows:[RC,{a:'Routine Station: Opening & Forward Rolls',m:10,desc:'Create your opening 8-count — a different motion every 2 counts.\nRepetition is key, encourage the kids to count!',skills:[]},
+ {a:'Stunt Station',m:15,desc:'Focus on doing the skill, not the counts. Pick 1 skill to teach.\nRepetition is key, encourage the kids to count!',skills:['Nugget Stunt','Thigh Stand']},
+ {a:'Jumps',m:5,desc:'Teach the four movements of the jump: high cone, low cone, T, clean.\nRepetition is key, encourage the kids to count!',skills:['Straight Jump','Star Jump']},
+ {a:'Motions and Dance',m:10,desc:'Basic motion sequence.',skills:[]},
+ {a:'Tumble Obstacle Course',m:10,desc:'Create a tumble-based obstacle course to help athletes develop in a fun environment.',skills:['FR','BR','HS','Bridges','Jumping','Coordination','Balance','Shapes']},CD],
+ kpi:{1:'Athletes should be learning cheer behaviours, boundaries and what to expect & cheer fundamentals.',2:'Athletes should be learning cheer behaviours, boundaries and what to expect & cheer fundamentals.',3:'Majority of athletes should be learning stunt & opening to the start of the routine.',4:'Majority of athletes should be learning stunt counts & opening to the start of the routine.',5:'Majority of athletes should be learning the stunt to counts & have independent understanding of the opening of the routine.',6:'Majority of athletes should be learning the stunt to counts & have independent understanding of the opening of the routine.',7:'Majority of athletes should be learning the stunt to counts & have independent understanding of the opening of the routine. Introduce move to jump section.',8:'Majority of athletes should have independent understanding of the opening of the routine to the end of stunts. Introduce move to jump section & jumps.',9:'Majority of athletes should have independent understanding of the opening of the routine to the end of stunts. Introduce move to jump section & jumps.',10:'Athletes should be mastering their opening through to stunts. Introduction to jumps & transitions.'}},
+2:{rows:[RC,{a:'Pyramid Station: Opening & Stunts',m:15,desc:'Repetition is key, encourage the kids to count!',skills:['Pyramid','Dance','Thigh Stand','Lib','Tick','Paper Doll','Nugget']},
+ {a:'Routine Station: Opening & Forward Rolls',m:15,desc:'Create your opening 8-count — a different motion every 2 counts.\nRepetition is key, encourage the kids to count!',skills:['Opening','Stunts','Jumps']},
+ {a:'Dance Station',m:10,desc:'Repetition is key, encourage the kids to count!',skills:['Dance','Thigh Stand','Lib','Tick','Paper Doll','Nugget']},
+ {a:'Stop and Start Routines',m:10,desc:'Run each section one by one. Stop at the end of that section and move athletes to their next positions.',skills:['Thigh Stand','Lib','Tick','Paper Doll','Nugget']},CD],
+ kpi:{1:'Athletes should be revising the routine and beginning pyramid learning — positions, roles and safety fundamentals.',2:'Majority of athletes should be revising the routine and learning pyramid and dance. Athletes understand their pyramid role (base/flyer/spot).',3:'Majority of athletes should be revising the routine, learning pyramid and dance, and starting full-outs.',4:'Majority of athletes should be revising the routine, learning pyramid and dance, and performing full-outs.',5:'Majority of athletes should be performing routine run-throughs — timing, counts, transitions, endurance and routine memory.',6:'Majority of athletes should be performing routine run-throughs — timing, counts, transitions, endurance and routine memory.',7:'Majority of athletes should be performing routine run-throughs — timing, counts, transitions, endurance and routine memory.',8:'Majority of athletes should be performing competition-ready routine run-throughs — cleanliness, confidence, synchronisation and performance.',9:'Majority of athletes should be competition-ready and performing the full routine with confidence and teamwork under pressure.',10:'Athletes should take part in fun, team-building and reflection activities to celebrate progress and achievements.'}}};
+function sampleData(){const s=blank(),sm=true;
+const A=(n,l,d,pos,pr)=>({id:uid(),sample:sm,name:n,level:l,days:d,pos,progress:pr});
+s.seasons=[{id:'y'+(+TODAY.slice(0,4)+1),sample:sm,year:+TODAY.slice(0,4)+1,terms:nzTerms(+TODAY.slice(0,4)+1),dates:[{id:'kd1',date:(+TODAY.slice(0,4)+1)+'-03-20',to:'',type:'Competition',title:'Cheersport Regionals'}],assign:{'Tiny Prep':['Sam'],'Mini Prep':['Sam','Ana'],'Youth Prep':['Jordan'],'Elite Novice':['Ana'],'Elite':['Jordan']}}];
+s.focus={week:'Tight bodies in stunts, loud counts',month:'Clean opening through to stunts'};
+s.athletes=[A('Ava Tane','Tiny Prep',[1],['Flyer'],{'Forward Roll':100,'Backward Roll':75,Handstand:50,Cartwheel:50,'Bridge / Backbend':25}),A('Ruby Ngata','Tiny Prep',[1],['Main Base'],{'Forward Roll':100,'Backward Roll':50,Handstand:25,Cartwheel:25}),A('Isla Brown','Mini Prep',[2],['Back Spot'],{'Forward Roll':100,'Backward Roll':100,Handstand:75,Cartwheel:100,'Round Off':50,'Front Limber':25}),A('Maia Rewi','Youth Prep',[3],['Side Base','Tumbler'],{Cartwheel:100,'Round Off':100,'Back Walkover':75,'Front Walkover':50,'Standing BHS':25}),A('Zoe Chen','Elite Novice',[0,3],['Flyer'],{'Round Off':100,'Back Walkover':100,'Standing BHS':100,'Round Off BHS':75,'Back Tuck':25})];
+const d1={id:uid(),sample:sm,name:'Nugget stunt',event:'Stunts',levels:['Tiny Prep','Mini Prep'],desc:'Bases kneel in a lunge, flyer sits on the back thigh — tight body, arms in high V.',asset:'',url:'',by:'Sam'};
+const d2={id:uid(),sample:sm,name:'Jump: high cone, low cone, T, clean',event:'Jumps',levels:[],desc:'Teach the four movements of the jump on counts.',asset:'',url:'',by:'Sam'};
+s.drills=[d1,d2];
+s.plans=[{id:uid(),sample:sm,by:'Sam',title:'Tiny Prep — Term 1 Week 3',event:'Full practice',levels:['Tiny Prep'],day:1,repeat:false,date:addD(TODAY,1),start:'16:00',prep:{term:1,week:3},kpi:PREP[1].kpi[3],learn:'We are learning to do our nugget stunt and the first 8-count of our routine.',
+ rows:PREP[1].rows.map(r=>({a:r.a,m:r.m,desc:r.desc,drills:r.a==='Stunt Station'?[d1.id]:r.a==='Jumps'?[d2.id]:[],skills:r.skills.slice(0,1)})),notes:'',assess:'',aotd:''},
+ {id:uid(),sample:sm,by:'Ana',title:'Elite Novice — stunts & full-outs',event:'Stunts',levels:['Elite Novice'],day:0,repeat:true,date:'',start:'17:00',rows:[{a:'Warm-up & conditioning',m:10,desc:'Jog, dynamic stretch, 3×10 squat jumps, 30s hollow holds.',drills:[],skills:[]},{a:'Stunt technique',m:20,desc:'Preps → extensions. Bases: lock and squeeze. Flyers: pull up, tight core.',drills:[],skills:[]},{a:'Tumbling',m:15,desc:'Round off BHS drills on the track. Spot every rep.',drills:[],skills:[]},{a:'Full-outs',m:15,desc:'2 full-outs with stop-and-fix in between.',drills:[],skills:[]}],notes:'Comp in 6 weeks.'}];
+s.templates=[{id:uid(),sample:sm,title:'Standard 60-min cheer practice',event:'Full practice',rows:[{a:'Warm-up & stretch',m:10,desc:'',drills:[],skills:[]},{a:'Stunts',m:15,desc:'',drills:[],skills:[]},{a:'Tumbling',m:10,desc:'',drills:[],skills:[]},{a:'Jumps',m:5,desc:'',drills:[],skills:[]},{a:'Routine / dance',m:15,desc:'',drills:[],skills:[]},{a:'Cool-down',m:5,desc:'',drills:[],skills:[]}],notes:'Fill in the skills for your team.'}];
+s.courses=[{id:uid(),sample:sm,t:'Safe spotting for stunts',desc:'Watch before your first stunt session.',asset:'',url:''}];
+s.shifts=[{id:uid(),sample:sm,date:addD(TODAY,3),time:'4:00–5:00pm',group:'Mini Prep',coach:'Ana',status:'open',by:''}];
+s.homework=[{id:uid(),sample:sm,levels:['Tiny Prep','Mini Prep'],t:'Practise your jump counts 5 times each night',due:addD(TODAY,6),video:'',drill:d2.id,done:[]}];
+s.injuries=[{id:uid(),sample:sm,athlete:s.athletes[3].id,date:addD(TODAY,-2),part:'Left wrist',what:'Landed on it in a round off at school.',train:'Modified',seen:'No',open:true,at:Date.now()}];
+s.absences=[{id:uid(),sample:sm,athlete:s.athletes[1].id,from:addD(TODAY,1),to:'',reason:'Sick',note:'',at:Date.now()}];
+return s}
+const termWeeks=t=>{if(!t||!t.start||!t.end||t.end<t.start)return[];const out=[];let n=0;for(let m=monday(t.start);m<=t.end&&out.length<30;m=addD(m,7)){const open=!(t.closed||[]).includes(m);if(open)n++;out.push({mon:m,open,n:open?n:null})}return out};
+const termInfo=d=>{for(const se of S.seasons||[])for(const t of se.terms||[]){if(t.start&&t.end&&d>=t.start&&d<=t.end){const w=termWeeks(t).find(x=>x.mon===monday(d));return {year:se.year,term:t.n,name:t.name||('Term '+t.n),week:w&&w.n,closed:w&&!w.open}}}return null};
+const curSeason=()=>{const ys=(S.seasons||[]).slice().sort((a,b)=>a.year-b.year);const cy=+TODAY.slice(0,4);return ys.find(x=>(x.terms||[]).some(t=>t.start&&t.end&&TODAY>=t.start&&TODAY<=t.end))||ys.find(x=>x.year===cy)||ys.find(x=>x.year>cy)||ys[ys.length-1]};
+const teamCoaches=l=>((curSeason()||{}).assign||{})[l]||[];
+const myTeams=()=>S.levels.filter(l=>teamCoaches(l).includes(ME()));
+const coachList=()=>PROFILES.filter(p=>(p.role==='coach'||p.role==='admin')&&p.active).map(p=>p.id);
+const tLabel=d=>{const i=termInfo(d);return i?`<span class="termtag">${esc(i.name)} · ${i.closed?'Closed week':'Week '+i.week}</span>`:''};
+/* NZ public holidays (observed dates, Employment New Zealand) — Auckland Anniversary included */
+const NZ_PH={'2026-01-01':"New Year's Day",'2026-01-02':"Day after New Year's Day",'2026-01-26':'Auckland Anniversary','2026-02-06':'Waitangi Day','2026-04-03':'Good Friday','2026-04-06':'Easter Monday','2026-04-27':'ANZAC Day (observed)','2026-06-01':"King's Birthday",'2026-07-10':'Matariki','2026-10-26':'Labour Day','2026-12-25':'Christmas Day','2026-12-28':'Boxing Day (observed)',
+'2027-01-01':"New Year's Day",'2027-01-04':"Day after New Year's Day (observed)",'2027-02-01':'Auckland Anniversary','2027-02-08':'Waitangi Day (observed)','2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-04-26':'ANZAC Day (observed)','2027-06-07':"King's Birthday",'2027-06-25':'Matariki','2027-10-25':'Labour Day','2027-12-27':'Christmas Day (observed)','2027-12-28':'Boxing Day (observed)'};
+/* NZ school terms (Ministry of Education / NZ Gazette). Term 1 start and Term 4 end vary by school — adjust if needed. */
+const NZ_TERMS={2026:[['2026-01-26','2026-04-02'],['2026-04-20','2026-07-03'],['2026-07-20','2026-09-25'],['2026-10-12','2026-12-18']],2027:[['2027-02-01','2027-04-09'],['2027-04-27','2027-07-02'],['2027-07-19','2027-09-24'],['2027-10-11','2027-12-17']]};
+const nzTerms=y=>(NZ_TERMS[y]||[]).map(([a,b],i)=>({n:i+1,name:'Term '+(i+1),start:a,end:b,closed:[]}));
+const seasonOf=d=>(S.seasons||[]).find(x=>x.year===+d.slice(0,4));
+const phOn=d=>{const se=seasonOf(d);return se&&se.noPH?null:NZ_PH[d]||null};
+const keyDates=d=>(S.seasons||[]).flatMap(se=>se.dates||[]).filter(x=>x.date<=d&&(x.to||x.date)>=d);
+const kdChips=d=>(phOn(d)?`<span class="kd Holiday">Public holiday: ${esc(phOn(d))}</span>`:'')+keyDates(d).map(x=>`<span class="kd ${esc(x.type)}">${esc(x.type)}: ${esc(x.title)}</span>`).join('');
+const isClosedDay=d=>{const ti=termInfo(d);const se=seasonOf(d);return !!((ti&&ti.closed)||keyDates(d).some(k=>k.type==='Closed'||k.type==='Holiday')||(phOn(d)&&!(se&&se.openPH))||(se&&(se.terms||[]).some(t=>t.start)&&!ti&&se.termOnly!==false))};
+const rowsOf=p=>p.rows||(p.stations||[]).map(x=>({a:x.n,m:(+x.m||0)+(+x.s||0)/60,desc:'',drills:x.d?[x.d]:[],skills:[]}));
+const isPrep=l=>(S.prep||[]).includes(l);
+const absFor=(aid,d)=>S.absences.find(x=>x.athlete===aid&&x.from<=d&&(x.to||x.from)>=d);
+const openInj=aid=>S.injuries.filter(x=>x.athlete===aid&&x.open);
+const aName=id=>(S.athletes.find(a=>a.id===id)||{}).name||'Former athlete';
+
+const PKEY='coachhq-prefs-';
+const APPC=window.APP_CONFIG||{};const DOMAIN=APPC.usernameDomain||'users.alphacoachhq.app';
+let sb=null;try{if(APPC.supabaseUrl&&APPC.supabaseAnonKey&&window.supabase)sb=window.supabase.createClient(APPC.supabaseUrl,APPC.supabaseAnonKey)}catch(e){sb=null}
+const LIVE=true;let assets=null,isAdmin=false,canWrite=true,myId='',names={},ROLE='',PROFILE=null,PROFILES=[];
+let S=blank();
+let prefs={};const loadPrefs=()=>{try{prefs=JSON.parse(localStorage.getItem(PKEY+myId))||{}}catch(e){prefs={}}};
+const savePrefs=()=>{try{localStorage.setItem(PKEY+myId,JSON.stringify(prefs))}catch(e){}};
+const shadow={};for(const k in SPEC)shadow[k]={};let cfgShadow='';
+const ME=()=>myId;
+const nm=x=>names[x]||(x&&x===myId?'You':'Coach');
+let cfgLoaded=false;
+
+const items=k=>SPEC[k]==='map'?Object.entries(S[k]).map(([id,v])=>({id,body:{v}})):S[k].map(o=>({id:o.id,body:o}));
+const cfgBody=()=>({club:S.club,levels:S.levels,prep:S.prep,events:S.events,positions:S.positions,skillLevels:S.skillLevels,classSkill:S.classSkill,classInfo:S.classInfo,focus:S.focus,coaches:S.coaches});
+const chains={};
+function write(path,body){const i=path.indexOf('/');const c=path.slice(0,i),id=path.slice(i+1);const run=()=>(body?sb.from('docs').upsert({collection:c,id,data:JSON.parse(JSON.stringify(body))}):sb.from('docs').delete().match({collection:c,id})).then(({error})=>{if(error)toast(/admin/i.test(error.message)?error.message:'Couldn’t save that change — you may not have permission')},()=>toast('Couldn’t reach the server — check your connection'));chains[path]=(chains[path]||Promise.resolve()).then(run)}
+function save(){if(!sb||!myId)return;
+for(const k in SPEC){const seen=new Set();for(const {id,body} of items(k)){seen.add(id);const j=JSON.stringify(body);if(shadow[k][id]!==j){shadow[k][id]=j;write(k+'/'+id,body)}}
+for(const id in shadow[k])if(!seen.has(id)){delete shadow[k][id];write(k+'/'+id,null)}}
+if(isAdmin&&cfgLoaded){const j=JSON.stringify(cfgBody());if(j!==cfgShadow){cfgShadow=j;write('config/main',cfgBody())}}}
+
+/* ---------- state ---------- */
+let scope='mine',mode='coach',tab='hub',q='',lvF='All',day=TODAY,wkStart=monday(TODAY),showAll=false,rFrom=addD(TODAY,-29),rTo=TODAY,coachF='All',pend=false;
+const CT=[['hub','Coach Hub','star'],['athletes','Athletes','users'],['attendance','Attendance','clip'],['notices','Athlete Notices','alert'],['assign','Assignments','book'],['plans','Lesson Plans','pencil'],['drills','Drill Library','film'],['week','This Week','grid'],['progress','Progress','chart'],['cal','Calendar','cal'],['notes','Practice Notes','note'],['shifts','Shifts & Hours','clock']];
+const AT=[['aprof','My Profile','users'],['aassign','Assignments','book'],['avids','Videos','video'],['ainj','Injury Report','band'],['aabs','Absence','away'],['aprog','My Progress','chart']];
+const ADT=[['over','Gym Overview','grid'],['follow','Follow-ups','alert'],['users','Users & Logins','users'],['cal','Calendar','cal'],['season','Season Setup','layers'],['hours','Coach Hours','clock'],['cplans','Coach Plans','pencil'],['tpl','Plan Templates','layers'],['edu','Education Videos','grad'],['docs','Planning Docs','folder'],['report','Report','pie'],['drills','Drill Library','film']];
+const viewTeams=()=>lvF!=='All'?[lvF]:(mode==='coach'&&scope==='mine'&&myTeams().length?myTeams():S.levels);
+const scopeBar=()=>myTeams().length&&mode==='coach'?`<div class="seg"><button data-sc="mine" class="${scope==='mine'?'on':''}">My classes</button><button data-sc="all" class="${scope==='all'?'on':''}">All classes</button></div>`:'';
+const opts=(arr,v,all)=>(all?`<option ${v==='All'?'selected':''}>All</option>`:'')+arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+const head=(t,s)=>`<h1>${t}</h1><p class="sub">${s}</p>`;
+const plansFor=d=>S.plans.filter(p=>p.date===d||(p.repeat&&!p.date&&p.day===dow(d)));
+const wk=a=>(a.wellness||[]).find(w=>w.week===monday(TODAY));
+const cls=a=>!a?[]:Array.isArray(a.classes)?a.classes:(a.level?[a.level]:[]);
+const inC=(a,l)=>cls(a).includes(l);
+const cInfo=l=>(S.classInfo||{})[l]||{};
+const cDays=l=>cInfo(l).days||[...new Set(S.athletes.filter(a=>inC(a,l)).flatMap(a=>a.days||[]))];
+const trainsOn=(l,d)=>cDays(l).includes(dow(d));
+const schedIn=(a,l,d)=>inC(a,l)&&(cInfo(l).days?trainsOn(l,d):(a.days||[]).includes(dow(d)));
+const aCls=id=>cls(S.athletes.find(a=>a.id===id)).join(', ');
+const att=(d,id,l)=>{const m=S.attendance[d]||{};return (l&&m[id+'~'+l])||m[id]||{}};
+const marked=(d,id,l)=>{const m=S.attendance[d]||{};return !!((l&&m[id+'~'+l])||m[id])};
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const drill=id=>S.drills.find(d=>d.id===id);
+const hwDone=h=>(S.hwdone||[]).filter(x=>x.hw===h.id).map(x=>x.athlete).concat(h.done||[]);
+
+function render(){pend=false;$('#logo').textContent=S.club;$('#gear').innerHTML=I('gear');
+const pendRm=isAdmin?(S.removals||[]).filter(x=>x.status==='pending').length+(S.incidents||[]).filter(x=>x.status==='submitted').length:0;const modes=ROLE==='parent'?[['athlete','Athlete']]:[['coach','Coach']].concat(isAdmin?[['athlete','Athlete view'],['admin','Admin'+(pendRm?`<span class="badge">${pendRm}</span>`:'')]]:[]);
+$('#seg').hidden=modes.length<2;$('#seg').innerHTML=modes.map(([k,l])=>`<button data-m="${k}" class="${k===mode?'on':''}">${l}</button>`).join('');
+$('#live').innerHTML=`<span class="whoami"><span><b>● </b>${esc(nm(myId))} · ${ROLE==='admin'?'Admin':ROLE==='coach'?'Coach':'Parent'}</span><button data-a="chgPw">Change password</button><button data-a="logout">Log out</button></span>`;
+const t=mode==='coach'?CT:mode==='admin'?ADT:AT;
+$('#tiles').innerHTML=t.map(([k,l,ic])=>`<button class="tile ${k===tab?'on':''}" data-t="${k}">${I(ic)}<span>${l}${k==='follow'&&pendRm?`<span class="badge">${pendRm}</span>`:''}</span></button>`).join('');
+$('#main').innerHTML=(V[tab]||V.athletes)();save()}
+function soft(){const a=document.activeElement;if($('#dlg').open||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox')){pend=true;return}render()}
+$('#dlg').addEventListener('close',()=>{if(pend)render()});
+document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend)soft()},50)});
+const V={};
+
+/* ---------- coach views ---------- */
+V.athletes=()=>{const vt=viewTeams();const list=S.athletes.filter(a=>cls(a).some(c=>vt.includes(c))&&a.name.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name));
+return head('Athlete Roster &amp; Schedules','Manage teams, practice days and positions. Injury reports and absence notices from athletes show here too.')+
+`<div class="bar">${scopeBar()}<div class="search">${I('search')}<input id="q" placeholder="Search" value="${esc(q)}"></div><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="editA">${I('plus')} Add Athlete</button></div>`+
+(list.map(a=>{const inj=openInj(a.id);const ab=S.absences.filter(x=>x.athlete===a.id&&(x.to||x.from)>=TODAY).sort((x,y)=>x.from<y.from?-1:1)[0];return `<div class="card"><div class="ch"><div><p class="name">${esc(a.name)}</p><p class="meta">${cls(a).map(esc).join(' · ')}</p></div><div class="acts"><button data-a="editA" data-id="${a.id}" aria-label="Edit">${I('edit')}</button><button data-a="newInc" data-id="${a.id}" aria-label="Injury report" title="Injury report">${I('band')}</button><button data-a="repA" data-id="${a.id}" aria-label="Report to admin" title="Report to admin">${I('flagI')}</button><button data-a="delA" data-id="${a.id}" aria-label="Delete">${I('trash')}</button></div></div>
+<div class="lbl">Practice days</div><div class="chips">${(a.days||[]).map(d=>`<span class="chip p">${DAYS[d]}</span>`).join('')||'<span class="foot">None set</span>'}</div>
+<div class="lbl">Positions</div><div class="chips">${(a.pos||[]).map(e=>`<span class="chip">${esc(e)}</span>`).join('')||'<span class="foot">None set</span>'}</div>
+${inj.map(x=>`<span class="flag inj">${I('band')} Injury: ${esc(x.part)} — ${esc(x.train)}</span>`).join('')}${ab?`<span class="flag abs">${I('away')} Away ${nice(ab.from)}${ab.to&&ab.to!==ab.from?' – '+nice(ab.to):''} · ${esc(ab.reason)}</span>`:''}</div>`}).join('')||'<div class="card empty">No athletes yet. Add one, or import from Class Manager below.</div>')+
+`<details class="card"><summary style="cursor:pointer;font-weight:700">Import athletes from Class Manager</summary><p class="sub" style="margin-top:10px">In Class Manager, go to Members and export students as a CSV, then choose the file here. Athletes are matched by name, so importing again updates them instead of adding duplicates.</p><input type="file" id="cmFile" accept=".csv,text/csv"><div id="cmMap"></div></details>`};
+
+function athForm(a){a=a||{id:'',name:'',level:S.levels[0],days:[],pos:[]};
+$('#dlgBody').innerHTML=`<h2>${a.id?'Edit':'Add'} athlete</h2><form class="form" id="af"><label>Name<input name="name" required value="${esc(a.name)}"></label><div><b>Classes</b> <span class="foot">(tick every class they’re in)</span><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="cl" value="${esc(l)}" ${cls(a).includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
+<div><b>Extra practice days</b> <span class="foot">(only if their class has no set days)</span><div class="checks">${DAYS.map((d,i)=>`<label><input type="checkbox" name="d" value="${i}" ${(a.days||[]).includes(i)?'checked':''}>${d}</label>`).join('')}</div></div>
+<div><b>Positions</b><div class="checks">${S.positions.map(e=>`<label><input type="checkbox" name="e" value="${esc(e)}" ${(a.pos||[]).includes(e)?'checked':''}>${esc(e)}</label>`).join('')}</div></div>
+<div class="bar"><button class="btn">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+$('#af').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const o=S.athletes.find(x=>x.id===a.id);const cl=f.getAll('cl');if(!cl.length)return toast('Tick at least one class');const n={name:f.get('name').trim(),classes:cl,level:cl[0],days:f.getAll('d').map(Number),pos:f.getAll('e')};
+o?Object.assign(o,n):S.athletes.push({id:uid(),progress:{},...n});$('#dlg').close();render();toast('Athlete saved')};$('#dlg').showModal()}
+
+V.attendance=()=>{const d=dow(day);const lab=k=>({P:'Present',A:'Absent',T:'Tardy',L:'Left Early'}[k]);
+const teams=viewTeams().map(l=>({l,as:S.athletes.filter(a=>inC(a,l)&&(showAll||schedIn(a,l,day))).sort((a,b)=>a.name.localeCompare(b.name))})).filter(t=>t.as.length);
+const row=(a,l)=>{const r=att(day,a.id,l);const n=absFor(a.id,day);return `<div class="rc"><b style="font-size:19px">${esc(a.name)}</b>${(a.pos||[]).length?` <span style="color:var(--mute)">· ${a.pos.map(esc).join(', ')}</span>`:''}<br>${n?`<span class="flag abs">${I('away')} Notified absent · ${esc(n.reason)}${n.note?' — '+esc(n.note):''}</span>`:''}${openInj(a.id).map(x=>`<span class="flag inj">${I('band')} ${esc(x.part)} — ${esc(x.train)}</span>`).join('')}
+<div class="status">${['P','A','T','L'].map(k=>`<button class="${r.s===k?'on':''}" data-a="att" data-id="${a.id}" data-c="${esc(l)}" data-k="${k}">${lab(k)}</button>`).join('')}<button class="rmv" data-a="rmFromCls" data-id="${a.id}" data-c="${esc(l)}" aria-label="Remove ${esc(a.name)} from ${esc(l)}" title="Remove from class roster">${I('trash')}</button></div>
+${r.s==='T'||r.s==='L'?`<div class="time"><input type="time" data-tm="${a.id}~${esc(l)}" value="${esc(r.t||'')}" aria-label="time">${r.s==='T'?'Arrived':'Left at'}</div>`:''}</div>`};
+return head('Daily Attendance Roll Call',showAll?'Showing every athlete, by class.':`By class — only athletes scheduled for <b>${DAYS[d]} practices</b>. Initial status is blank/unmarked.`)+
+`<div class="bar">${scopeBar()}<input type="date" id="day" value="${day}"><select id="lvF">${opts(S.levels,lvF,true)}</select><div class="checks"><label><input type="checkbox" id="showAll" ${showAll?'checked':''}>Show everyone</label></div>${tLabel(day)}</div>${kdChips(day)?`<p>${kdChips(day)}</p>`:''}
+${teams.map(t=>{const done=t.as.filter(a=>marked(day,a.id,t.l)).length;return `<div class="team"><h2>${esc(t.l)} <span class="foot" style="font-style:normal">${cInfo(t.l).times&&cInfo(t.l).times[dow(day)]?esc(cInfo(t.l).times[dow(day)])+' · ':''}${done}/${t.as.length} marked</span></h2><button class="btn green" data-a="allP" data-v="${esc(t.l)}">${I('check')} Mark ${esc(t.l)} present</button></div><div class="card">${t.as.map(a=>row(a,t.l)).join('')}</div>`}).join('')||`<div class="card empty">No classes scheduled on ${DAYS[d]}s${lvF!=='All'?' for '+esc(lvF):''}.</div>`}
+<p class="foot">* Unmarked athletes are not saved into reports until marked.</p>`};
+
+V.notices=()=>{const vt=viewTeams();const inV=x=>cls(S.athletes.find(a=>a.id===x.athlete)).some(c=>vt.includes(c));const up=S.absences.filter(x=>inV(x)&&(x.to||x.from)>=TODAY).sort((a,b)=>a.from<b.from?-1:1);const past=S.absences.filter(x=>inV(x)&&(x.to||x.from)<TODAY).sort((a,b)=>a.from<b.from?1:-1).slice(0,30);
+const open=S.injuries.filter(x=>inV(x)&&x.open).sort((a,b)=>b.at-a.at),closed=S.injuries.filter(x=>inV(x)&&!x.open).sort((a,b)=>b.at-a.at).slice(0,30);
+const inj=x=>`<div class="rc"><div class="ch"><div><b style="font-size:18px">${esc(aName(x.athlete))}</b> <span style="color:var(--mute)">(${esc(aCls(x.athlete))})</span><br><span class="flag inj">${I('band')} ${esc(x.part)} — ${esc(x.train)}</span><p style="margin:8px 0 2px">${esc(x.what)}</p><span class="foot" style="font-style:normal">Injured ${nice(x.date)} · Seen by doctor/physio: ${esc(x.seen||'–')} · Reported ${new Date(x.at).toLocaleDateString()}</span>${x.reply?`<p class="kpi" style="margin-top:8px"><b>Coach note:</b> ${esc(x.reply)}</p>`:''}</div>
+${x.open?`<button class="btn ghost" data-a="resInj" data-id="${x.id}">Mark recovered</button>`:''}</div></div>`;
+const ab=x=>`<div class="rc"><b>${esc(aName(x.athlete))}</b> <span style="color:var(--mute)">(${esc(aCls(x.athlete))})</span><br><span class="flag abs">${I('away')} ${nice(x.from)}${x.to&&x.to!==x.from?' – '+nice(x.to):''} · ${esc(x.reason)}</span>${x.note?`<p style="margin:6px 0 0">${esc(x.note)}</p>`:''}</div>`;
+const incs=(S.incidents||[]).filter(x=>inV(x)&&(x.by===ME()||x.status!=='draft')).sort((a,b)=>(b.date+b.time)<(a.date+a.time)?-1:1);
+return head('Athlete Notices','Coach injury reports, plus injuries and absences sent in from the Athlete view.')+`<div class="bar">${scopeBar()}<button class="btn" data-a="newInc">${I('band')} New injury report</button></div>`+
+`<h2 style="margin:4px 0 10px">Coach injury reports</h2>${incs.slice(0,12).map(x=>incCard(x,'coach')).join('')||'<div class="card empty">No injury reports yet.</div>'}<h2 style="margin:18px 0 10px">From athletes &amp; parents</h2>`+
+`<div class="stats"><div class="stat"><b>${open.length}</b><span>Open injuries</span></div><div class="stat"><b>${S.absences.filter(x=>inV(x)&&absFor(x.athlete,TODAY)===x).length}</b><span>Notified absent today</span></div><div class="stat"><b>${up.length}</b><span>Upcoming absences</span></div></div>
+<div class="grid"><div class="card"><h2>Injury reports</h2>${open.map(inj).join('')||'<p class="foot">No open injuries.</p>'}${closed.length?`<details><summary style="cursor:pointer;margin-top:10px">Recovered (${closed.length})</summary>${closed.map(inj).join('')}</details>`:''}</div>
+<div class="card"><h2>Absence notices</h2>${up.map(ab).join('')||'<p class="foot">No upcoming absences.</p>'}${past.length?`<details><summary style="cursor:pointer;margin-top:10px">Past (${past.length})</summary>${past.map(ab).join('')}</details>`:''}</div></div>`};
+
+V.assign=()=>head('Assignments &amp; Videos','Set homework for a team and attach a drill video or link. Athletes tick it off in the Athlete view.')+
+`<div class="card form"><label>Task<input id="hT" placeholder="e.g. 10 bridges each night"></label><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="hL" value="${esc(l)}">${esc(l)}</label>`).join('')}</div>
+<div class="bar" style="margin:0"><label>Due <input type="date" id="hD" value="${addD(TODAY,7)}"></label><label style="flex:1">Video <select id="hDr"><option value="">From the drill library…</option>${S.drills.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></label><label style="flex:1">or a link <input id="hV" placeholder="https://…"></label></div><button class="btn" data-a="addH">${I('plus')} Send assignment</button></div>`+
+S.homework.map(h=>{const n=S.athletes.filter(a=>cls(a).some(c=>h.levels.includes(c)));const dr=drill(h.drill);return `<div class="card"><div class="ch"><div><p class="name" style="font-size:20px">${esc(h.t)}</p><p class="meta">${h.levels.map(esc).join(', ')} • due ${nice(h.due)}</p></div><div class="acts"><button data-a="delH" data-id="${h.id}" aria-label="Delete">${I('trash')}</button></div></div>
+${dr?`<button class="play" data-a="playD" data-id="${dr.id}">${I('play')} ${esc(dr.name)}</button> `:''}${isUrl(h.video)?`<a href="${esc(h.video)}" target="_blank" rel="noopener" class="chip p" style="text-decoration:none">Video link</a>`:''}
+<div class="lbl">Done ${hwDone(h).length} of ${n.length}</div><div class="chips">${n.map(a=>`<span class="chip ${hwDone(h).includes(a.id)?'p':''}">${esc(a.name)}</span>`).join('')}</div></div>`}).join('');
+
+const clock=mins=>{const h=Math.floor(mins/60)%24,m=Math.round(mins%60);return `${(h%12)||12}:${String(m).padStart(2,'0')}${h<12?'am':'pm'}`};
+const toMin=t=>{const [h,m]=(t||'').split(':').map(Number);return isNaN(h)?null:h*60+(m||0)};
+const dchips=ids=>(ids||[]).map(id=>{const d=drill(id);return d?`<button class="play" data-a="playD" data-id="${d.id}">${I('play')} ${esc(d.name)}</button>`:''}).join(' ');
+const planTable=(p,print)=>{const rows=rowsOf(p);let t=toMin(p.start);const tot=rows.reduce((s,r)=>s+(+r.m||0),0);
+return `<table class="${print?'':'ptable'}"><thead><tr><th>Activity</th><th>Time</th><th>Activity description &amp; drills</th></tr></thead><tbody>${rows.map(r=>{const m=+r.m||0;const tm=t!==null?`${clock(t)}–${clock(t+m)}<br>`:'';if(t!==null)t+=m;
+const rot=(r.rot||[]).length?(print?`<p><b>Rotation — every ${r.every||'?'} min:</b><br>${r.rot.map((x,i)=>`${i+1}. ${esc(x.n)}${(x.drills||[]).map(id=>drill(id)?' · '+esc(drill(id).name):'').join('')}`).join('<br>')}</p>`:`<div class="rotv"><b>Rotation · ${r.rot.length} stations · every ${r.every||'?'} min</b>${r.rot.map((x,i)=>`<div class="rv"><span class="n">${i+1}</span><div><b>${esc(x.n||'Station '+(i+1))}</b>${(x.drills||[]).length?`<div class="chips" style="margin-top:4px">${dchips(x.drills)}</div>`:''}</div></div>`).join('')}</div>`):'';
+return `<tr><td>${esc(r.a)}</td><td class="tt">${tm}${m?Math.round(m)+' min':''}</td><td><div class="d">${esc(r.desc||'')}</div>${rot}${(r.skills||[]).length?`<div class="chips">${r.skills.map(k=>`<span class="chip p">${print?'☑ ':''}${esc(k)}</span>`).join('')}</div>`:''}${!print&&(r.drills||[]).length?`<div class="chips">${dchips(r.drills)}</div>`:print?(r.drills||[]).map(id=>drill(id)?'<br>Drill: '+esc(drill(id).name):'').join(''):''}</td></tr>`}).join('')}</tbody></table><p class="foot" style="font-style:normal;margin:4px 0 0">Total ${Math.round(tot)} min${p.start?` · ${clock(toMin(p.start))}–${clock(toMin(p.start)+tot)}`:''}</p>`};
+const planCard=(p,ro)=>{const isP=!!p.levels;const team=isP?S.athletes.filter(a=>cls(a).some(c=>p.levels.includes(c))):[];return `<div class="card"><div class="ch"><div style="display:flex;gap:16px;align-items:center"><div class="pi">${I(p.prep?'book':'pencil')}</div><div><p class="name" style="font-size:22px">${esc(p.title)}</p><p class="meta" style="margin:0">${p.prep?`Prep worksheet · Term ${p.prep.term}, Week ${p.prep.week}`:esc(p.event||'')}${isP?' • '+p.levels.map(esc).join(', '):''}</p><span class="foot" style="font-style:normal">${isP?(p.date?nice(p.date):(p.repeat?'Every '+DAYS[p.day]:DAYS[p.day])):'Template'}${isP&&p.levels.length>1?' · shared with '+p.levels.map(esc).join(', '):''}${p.editedBy&&p.editedBy!==p.by?' · last edited by '+esc(nm(p.editedBy)):''}${p.by?' · by '+esc(nm(p.by)):''}</span></div></div>
+${ro?'':`<div class="acts"><button data-a="printP" data-id="${p.id}" aria-label="Print">${I('print')}</button>${isP?`<button data-a="copyP" data-id="${p.id}" aria-label="Copy to another day">${I('copy')}</button>`:''}<button data-a="${isP?'editP':'editT'}" data-id="${p.id}" aria-label="Edit">${I('edit')}</button><button data-a="${isP?'delP':'delT'}" data-id="${p.id}" aria-label="Delete">${I('trash')}</button></div>`}</div>
+${p.kpi?`<div class="kpi" style="margin-top:14px"><b>KPI:</b> ${esc(p.kpi)}</div>`:''}${p.learn?`<p style="margin:0 0 6px"><b>Today we are learning to:</b> ${esc(p.learn)}</p>`:''}
+${planTable(p)}
+${p.notes?`<div class="notes">Notes: ${esc(p.notes)}</div>`:''}
+${p.prep&&!ro?`<div class="grid" style="gap:12px;margin-top:12px"><label class="form" style="gap:6px;font-weight:600;font-size:14px">Assessment quick notes<textarea data-pf="assess" data-id="${p.id}" style="min-height:70px">${esc(p.assess||'')}</textarea></label><label class="form" style="gap:6px;font-weight:600;font-size:14px">Athlete of the day<select data-pf="aotd" data-id="${p.id}"><option value="">Choose…</option>${team.map(a=>`<option value="${a.id}" ${a.id===p.aotd?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label></div>`:p.prep&&(p.assess||p.aotd)?`<p><b>Assessment:</b> ${esc(p.assess||'–')}<br><b>Athlete of the day:</b> ${esc(p.aotd?aName(p.aotd):'–')}</p>`:''}
+</div>`};
+const plansByLevel=(list,ro)=>viewTeams().map(l=>{const ps=list.filter(p=>(p.levels||[]).includes(l)).sort((a,b)=>(a.prep&&b.prep)?(a.prep.term-b.prep.term||a.prep.week-b.prep.week):((a.date||'9')+a.day)<((b.date||'9')+b.day)?-1:1);
+const tc=teamCoaches(l);return ps.length?`<div class="team" style="margin-top:18px"><h2>${esc(l)} <span class="foot" style="font-style:normal">${ps.length} plan${ps.length>1?'s':''}${tc.length?' · coached by '+tc.map(c=>esc(nm(c))).join(', '):''}</span></h2>${ro?'':`<button class="btn ghost" data-a="newPlanFor" data-v="${esc(l)}">${I('plus')} Plan for ${esc(l)}</button>`}</div>`+ps.map(p=>planCard(p,ro)).join(''):''}).join('');
+V.plans=()=>{const list=S.plans;
+return head('Lesson Plans','Grouped by class. Each plan is a run sheet: activity, time, and the activity description &amp; drills — rotational activities can hold several stations, each with its own drills.')+
+`<div class="grid" style="gap:12px;margin-bottom:22px"><button class="btn" data-a="editP">${I('plus')} Create Lesson Plan</button><button class="btn" data-a="prepWS" style="background:var(--grad);color:#111">${I('book')} Prep Worksheet (Terms 1–2)</button></div><div class="bar">${scopeBar()}<select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn ghost" data-t="sub">${I('print')} Substitute sheet</button></div>`+(plansByLevel(list)||'<div class="card empty">No plans yet.</div>')};
+
+const drillPick=()=>`<select class="sd"><option value="">+ Link a drill video…</option>${S.drills.map(d=>`<option value="${d.id}">${esc(d.name)}${d.event?' · '+esc(d.event):''}</option>`).join('')}</select>`;
+const edChips=ids=>(ids||[]).map(id=>drill(id)?`<span class="chip p">${esc(drill(id).name)}<button type="button" data-a="rmDr" data-v="${id}" aria-label="Remove">×</button></span>`:'').join('');
+const rotRow=x=>`<div class="rot" data-drills="${esc(JSON.stringify(x.drills||[]))}"><input class="rn" placeholder="Station, e.g. Cartwheel line / Bridge kick-overs" value="${esc(x.n||'')}" aria-label="Rotation station"><button type="button" class="rx" data-a="rmRot" aria-label="Remove station">×</button><div class="rdr">${edChips(x.drills)}${drillPick()}</div></div>`;
+const stRow=r=>`<div class="sr" data-drills="${esc(JSON.stringify(r.drills||[]))}" data-skills="${esc(JSON.stringify(r.skills||[]))}"><input class="ra" placeholder="Activity, e.g. Stunt Station" value="${esc(r.a||'')}" aria-label="Activity"><input class="rm" type="number" min="0" value="${r.m??10}" aria-label="Minutes" title="Minutes"><button type="button" class="rx" data-a="rmRow" aria-label="Remove row">×</button><textarea class="rd" placeholder="Activity description & drills — what to teach, coaching cues, reps" aria-label="Description">${esc(r.desc||'')}</textarea><div class="rdr">${edChips(r.drills)}${drillPick()}</div><label class="rtog"><input type="checkbox" class="rr" ${r.rot?'checked':''}> Rotational activity — groups rotate through stations</label><div class="rots" ${r.rot?'':'hidden'}><label style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px">Rotate every <input class="re" type="number" min="1" value="${r.every||5}" style="width:80px;min-height:40px"> min</label><div class="rl">${(r.rot||[{n:'',drills:[]},{n:'',drills:[]},{n:'',drills:[]}]).map(rotRow).join('')}</div><button type="button" class="btn ghost" data-a="addRot" style="min-height:40px">${I('plus')} Add station</button></div></div>`;
+function readRows(){return $$('#stl .sr').map(r=>{const o={a:r.querySelector('.ra').value.trim(),m:+r.querySelector('.rm').value||0,desc:r.querySelector('.rd').value,drills:JSON.parse(r.dataset.drills||'[]'),skills:JSON.parse(r.dataset.skills||'[]')};
+if(r.querySelector('.rr').checked){o.rot=[...r.querySelectorAll('.rot')].map(x=>({n:x.querySelector('.rn').value.trim(),drills:JSON.parse(x.dataset.drills||'[]')})).filter(x=>x.n||x.drills.length);o.every=+r.querySelector('.re').value||5;if(!o.rot.length)delete o.rot}return o}).filter(r=>r.a||r.desc||r.drills.length||r.rot)}
+const holder=el=>el.closest('.rot')||el.closest('.sr');
+function wireRows(){$('#stl').addEventListener('change',e=>{const t=e.target;if(t.classList.contains('sd')&&t.value){const h=holder(t);const ids=JSON.parse(h.dataset.drills||'[]');if(!ids.includes(t.value))ids.push(t.value);h.dataset.drills=JSON.stringify(ids);h.querySelector(':scope > .rdr').innerHTML=edChips(ids)+drillPick()}
+if(t.classList.contains('rr')){const box=t.closest('.sr').querySelector(':scope > .rots');box.hidden=!t.checked}})}
+function planForm(p,tpl){const isNew=!p||!p.id;p=p||{id:'',title:'',event:'Full practice',levels:[],day:dow(TODAY),repeat:true,date:'',start:'',rows:[{a:'',m:10,desc:''}],notes:''};const rows=rowsOf(p);
+$('#dlgBody').innerHTML=`<h2>${p.id?'Edit':'Create'} ${tpl?'template':'lesson plan'}</h2><form class="form" id="pf">
+${!tpl&&isNew&&S.templates.length?`<label>Start from a template<select id="useT"><option value="">Blank plan</option>${S.templates.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select></label>`:''}
+<label>Title<input name="title" required value="${esc(p.title)}"></label>
+<label>Focus<select name="event">${opts(['Full practice',...S.events],p.event)}</select></label>
+${tpl?'':`<div><b>Teams</b><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="lv" value="${esc(l)}" ${p.levels.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
+<div class="bar" style="margin:0"><label>Day<select name="day">${DAYS.map((d,i)=>`<option value="${i}" ${i===p.day?'selected':''}>${d}</option>`).join('')}</select></label><div class="checks"><label><input type="checkbox" name="repeat" ${p.repeat?'checked':''}>Repeat weekly</label></div><label>or date<input type="date" name="date" value="${esc(p.date)}"></label></div>`}
+<label>Start time <span class="foot" style="font-weight:400">(optional — fills in the clock time for each activity)</span><input type="time" name="start" value="${esc(p.start||'')}"></label>
+${p.kpi?`<label>KPI<textarea name="kpi" style="min-height:60px">${esc(p.kpi)}</textarea></label><label>Today we are learning to…<input name="learn" value="${esc(p.learn||'')}"></label>`:''}
+<div><b>Activities</b> <span class="foot">Activity · Time (minutes) · Description &amp; drills</span><div id="stl" style="margin-top:8px">${rows.map(stRow).join('')}</div><button type="button" class="btn ghost" data-a="addSt">${I('plus')} Add activity</button></div>
+<label>Notes<textarea name="notes" style="min-height:70px">${esc(p.notes||'')}</textarea></label><div class="bar"><button class="btn">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+const ut=$('#useT');if(ut)ut.onchange=()=>{const t=S.templates.find(x=>x.id===ut.value);if(t)planForm({...p,id:'',title:t.title,event:t.event,rows:JSON.parse(JSON.stringify(rowsOf(t))),notes:t.notes})};
+wireRows();
+$('#pf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const lv=f.getAll('lv');if(!tpl&&!lv.length)return toast('Pick at least one team');
+const base={title:f.get('title'),event:f.get('event'),start:f.get('start')||'',rows:readRows(),notes:f.get('notes')};if(f.has('kpi')){base.kpi=f.get('kpi');base.learn=f.get('learn')}
+if(tpl){const n={id:p.id||uid(),...base};delete n.stations;const i=S.templates.findIndex(x=>x.id===n.id);i>=0?S.templates[i]=n:S.templates.push(n)}
+else{const old=S.plans.find(x=>x.id===p.id);const n={...(old||{}),id:p.id||uid(),by:old?.by||ME(),editedBy:ME(),editedAt:Date.now(),...base,levels:lv,day:+f.get('day'),repeat:!!f.get('repeat'),date:f.get('date')||''};delete n.stations;if(n.date)n.day=dow(n.date);const i=S.plans.findIndex(x=>x.id===n.id);i>=0?S.plans[i]=n:S.plans.push(n)}
+$('#dlg').close();render();toast('Saved')};if(!$('#dlg').open)$('#dlg').showModal()}
+
+function prepForm(o){const pl=S.prep&&S.prep.length?S.prep:S.levels;const ti=termInfo(TODAY);o=Object.assign({level:pl[0],term:ti&&ti.term<=2?ti.term:1,week:ti&&ti.week&&ti.term<=2?Math.min(ti.week,10):1,date:TODAY,start:'',learn:''},o||{});const W=PREP[o.term];
+$('#dlgBody').innerHTML=`<h2>Prep lesson worksheet</h2><p class="sub">Fill this in and it builds your lesson plan, following the coaching booklet for Terms 1 and 2.</p><form class="form" id="wf">
+<div class="bar" style="margin:0"><label>Team<select id="wLvl">${opts(pl,o.level)}</select></label><label>Term<select id="wTerm">${[1,2].map(t=>`<option value="${t}" ${t==o.term?'selected':''}>Term ${t}</option>`).join('')}</select></label><label>Week<select id="wWeek">${[...Array(10)].map((_,i)=>`<option value="${i+1}" ${i+1==o.week?'selected':''}>Week ${i+1}</option>`).join('')}</select></label></div>
+<div class="bar" style="margin:0"><label>Date<input type="date" id="wDate" value="${esc(o.date)}"></label><label>Start time<input type="time" id="wStart" value="${esc(o.start)}"></label></div>
+${tLabel(o.date)?`<p style="margin:0">${tLabel(o.date)} <span class="foot">from your season calendar</span></p>`:''}<div class="kpi"><b>KPI — Term ${o.term}, Week ${o.week}:</b> ${esc(W.kpi[o.week])}</div>
+<label>Goal in child speak — “Today we are learning to…”<input id="wLearn" required value="${esc(o.learn)}" placeholder="e.g. do our nugget stunt and count our opening 8-count"></label>
+<b>Stations</b>${W.rows.map((r,i)=>`<div class="ws"><div class="ch"><b>${esc(r.a)}</b><label style="display:flex;gap:6px;align-items:center;font-weight:500">Min <input type="number" min="0" id="wm${i}" value="${r.m}"></label></div>
+<textarea id="wd${i}" style="min-height:70px;margin-top:8px">${esc(r.desc)}</textarea>${r.skills.length?`<div class="lbl" style="margin-top:8px">Skills to teach today</div><div class="checks">${r.skills.map(k=>`<label><input type="checkbox" name="wk${i}" value="${esc(k)}">${esc(k)}</label>`).join('')}</div>`:''}
+<div class="lbl" style="margin-top:8px">Drill video (optional)</div><select id="wv${i}"><option value="">None</option>${S.drills.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>`).join('')}
+<p class="foot" style="font-style:normal">Assessment quick notes and athlete of the day are filled in on the plan after the class.</p>
+<div class="bar"><button class="btn">Generate lesson plan</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+const cur=()=>({level:$('#wLvl').value,term:+$('#wTerm').value,week:+$('#wWeek').value,date:$('#wDate').value,start:$('#wStart').value,learn:$('#wLearn').value});
+['#wLvl','#wTerm','#wWeek'].forEach(s=>$(s).onchange=()=>prepForm(cur()));$('#wDate').onchange=()=>{const c=cur(),i=termInfo(c.date);if(i&&i.week&&i.term<=2)prepForm({...c,term:i.term,week:Math.min(i.week,10)})};
+$('#wf').onsubmit=e=>{e.preventDefault();const c=cur();const rows=W.rows.map((r,i)=>({a:r.a,m:+$('#wm'+i).value||0,desc:$('#wd'+i).value,skills:$$(`input[name=wk${i}]:checked`).map(x=>x.value),drills:$('#wv'+i).value?[$('#wv'+i).value]:[]}));
+const ex=S.plans.find(p=>p.prep&&p.prep.term===c.term&&p.prep.week===c.week&&p.levels[0]===c.level&&p.date===c.date);
+const n={id:ex?ex.id:uid(),by:ex?.by||ME(),title:`${c.level} — Term ${c.term} Week ${c.week}`,event:'Full practice',levels:[c.level],day:c.date?dow(c.date):dow(TODAY),repeat:false,date:c.date,start:c.start,prep:{term:c.term,week:c.week},kpi:W.kpi[c.week],learn:c.learn,rows,notes:'',assess:ex?.assess||'',aotd:ex?.aotd||''};
+ex?Object.assign(ex,n):S.plans.push(n);$('#dlg').close();lvF='All';tab='plans';render();toast('Lesson plan generated')};if(!$('#dlg').open)$('#dlg').showModal()}
+
+V.drills=()=>{const list=S.drills.filter(d=>(lvF==='All'||(d.levels||[]).includes(lvF))&&(d.name+' '+d.event+' '+d.desc).toLowerCase().includes(q.toLowerCase()));
+return head('Drill Library','Upload a video of each skill or drill, name it, and build the club’s library. Link drills to stations in your lesson plans.')+
+`<div class="bar"><div class="search">${I('search')}<input id="q" placeholder="Search drills" value="${esc(q)}"></div><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="editD">${I('plus')} Add Drill</button></div>`+
+[...new Set([...S.events,...list.map(d=>d.event)])].map(e=>{const ds=list.filter(d=>d.event===e);return ds.length?`<div class="sec">${esc(e)} (${ds.length})</div><div class="grid">${ds.map(d=>`<div class="card">
+${d.asset?`<button class="thumb" data-a="playD" data-id="${d.id}" aria-label="Play ${esc(d.name)}"><video src="${esc(vsrc(d))}${vsrc(d)?'#t=0.5':''}" preload="metadata" muted playsinline></video><div class="ov"><span>${I('play')}</span></div></button>`:isUrl(d.url)?`<a class="thumb" href="${esc(d.url)}" target="_blank" rel="noopener"><div class="ov"><span>${I('play')}</span></div></a>`:`<div class="thumb" style="cursor:default;background:var(--soft);color:var(--mute)">No video yet</div>`}
+<div class="ch"><div><b style="font-size:19px">${esc(d.name)}</b><p class="meta" style="margin:2px 0 6px">${(d.levels||[]).map(esc).join(', ')||'All levels'}</p></div><div class="acts"><button data-a="editD" data-id="${d.id}" aria-label="Edit">${I('edit')}</button><button data-a="delD" data-id="${d.id}" aria-label="Delete">${I('trash')}</button></div></div>
+${d.desc?`<p style="margin:0;color:var(--mute)">${esc(d.desc)}</p>`:''}<p class="foot" style="margin:8px 0 0">Added by ${esc(nm(d.by))}</p></div>`).join('')}</div>`:''}).join('')||'<div class="card empty">No drills yet. Add your first one.</div>'};
+
+function videoField(x,label){return `<div><b>${label}</b><p class="foot" style="margin:4px 0 8px;font-style:normal">${assets||!LIVE?'Upload a video from your phone or computer (up to 50 MB — a short clip works best), or paste a link.':'Paste a link to the video (YouTube, Google Drive…). Only coaches and admins can upload.'}</p>
+${assets?`<input type="file" id="vFile" accept="video/*">`:''}${x.asset?`<p class="foot" style="font-style:normal">Current: uploaded video ✓ (choose a new file to replace it)</p>`:''}<input id="vUrl" placeholder="or https://… link" value="${esc(x.url||'')}" style="width:100%;margin-top:8px"></div>`}
+async function grabVideo(x){const f=$('#vFile')?.files?.[0];x.url=($('#vUrl')?.value||'').trim();if(x.url&&!isUrl(x.url))x.url='';if(!f)return true;
+if(f.size>50*1024*1024){toast('That video is over 50 MB — trim it or use a link');return false}
+try{toast('Uploading video…');const r=await assets.upload(f);x.asset=r.id;return true}catch(e){toast('Upload failed — try a smaller file or a link');return false}}
+function drillForm(d){d=d||{id:'',name:'',event:S.events[0],levels:[],desc:'',asset:'',url:''};
+$('#dlgBody').innerHTML=`<h2>${d.id?'Edit':'Add'} drill</h2><form class="form" id="df"><label>Drill name<input name="name" required value="${esc(d.name)}" placeholder="e.g. Thigh stand to lib"></label><label>Skill area<select name="event">${opts(S.events,d.event)}</select></label>
+<div><b>Teams</b> <span class="foot">(leave blank for all)</span><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="lv" value="${esc(l)}" ${(d.levels||[]).includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
+${videoField(d,'Reference video')}<label>Coaching points<textarea name="desc">${esc(d.desc)}</textarea></label><div class="bar"><button class="btn" id="dSave">Save drill</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+$('#df').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...d,id:d.id||uid(),name:f.get('name').trim(),event:f.get('event'),levels:f.getAll('lv'),desc:f.get('desc'),by:d.by||ME()};
+$('#dSave').disabled=true;if(!await grabVideo(n)){$('#dSave').disabled=false;return}
+const i=S.drills.findIndex(x=>x.id===n.id);i>=0?S.drills[i]=n:S.drills.push(n);$('#dlg').close();render();toast('Drill saved')};$('#dlg').showModal()}
+function playVideo(x,title){$('#dlgBody').innerHTML=`<h2>${esc(title)}</h2>${x.asset?`<video src="${esc(vsrc(x))}" controls autoplay playsinline></video>`:''}${!x.asset&&isUrl(x.url)?`<p><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${I('play')} Open video</a></p>`:''}${x.desc?`<p>${esc(x.desc)}</p>`:''}<div class="bar" style="margin-top:12px"><button class="btn ghost" data-a="close">Close</button></div>`;$('#dlg').showModal()}
+
+V.week=()=>{const ds=[...Array(7)].map((_,i)=>addD(wkStart,i));
+return head("This Week's Look",'The whole week side by side, with term weeks and key dates. Copy any plan to another day.')+
+`<div class="focus"><label>Week focus<input id="fW" value="${esc(S.focus.week)}" ${isAdmin||!LIVE?'':'readonly'}></label><label>Month focus<input id="fM" value="${esc(S.focus.month)}" ${isAdmin||!LIVE?'':'readonly'}></label></div>
+<div class="bar"><button class="btn ghost" data-a="wk" data-n="-7">‹ Previous</button><button class="btn ghost" data-a="wk" data-n="0">This week</button><button class="btn ghost" data-a="wk" data-n="7">Next ›</button>${tLabel(wkStart)||tLabel(addD(wkStart,6))}</div>
+<div class="week">${ds.map(d=>`<div class="day ${d===TODAY?'today':''}"><b>${DAYS[dow(d)]}</b> <span class="foot" style="font-style:normal">${new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span>
+${kdChips(d)}${plansFor(d).map(p=>`<div class="mini"><b>${esc(p.title)}</b><br><span style="color:var(--mute)">${esc(p.event)} · ${p.levels.map(esc).join(', ')}</span><br><button data-a="copyP" data-id="${p.id}">Copy to…</button></div>`).join('')}
+${S.notes[d]?'<div class="mini" style="color:var(--pink)">Practice note saved</div>':''}</div>`).join('')}</div>`};
+
+const SL=()=>Object.keys(S.skillLevels||{});const allSkills=()=>SL().flatMap(l=>S.skillLevels[l]);const clsLvl=c=>(S.classSkill||{})[c]||SL()[0];let progLvl={};
+const PCT=[0,25,50,75,100];const PLAB={0:'—',25:'Assisted',50:'Needs work',75:'Can do',100:'Competent'};const plab=v=>PLAB[v]||(v>=100?'Competent':v>=75?'Can do':v>=50?'Needs work':v>0?'Assisted':'—');const snap=v=>v>=100?100:v>=75?75:v>=50?50:v>0?25:0;
+V.progress=()=>{const teams=viewTeams().map(l=>({l,as:S.athletes.filter(a=>inC(a,l)).sort((a,b)=>a.name.localeCompare(b.name)),sl:progLvl[l]||clsLvl(l)})).map(t=>({...t,sk:(S.skillLevels||{})[t.sl]||[]})).filter(t=>t.as.length);
+return head('Tumble Skill Progress','Grouped by class, with skills by level. Each class opens on its own skill level — tap another level to see it. Assisted → Needs work → Can do → Competent.')+
+`<div class="bar">${scopeBar()}<select id="lvF">${opts(S.levels,lvF,true)}</select></div>`+teams.map(t=>`<div class="team"><h2>${esc(t.l)}</h2><div class="seg">${SL().map(x=>`<button data-a="pLvl" data-v="${esc(t.l)}" data-d="${esc(x)}" class="${x===t.sl?'on':''}">${esc(x)}${x===clsLvl(t.l)?' ★':''}</button>`).join('')}</div></div><div class="card scroll"><table class="pg"><thead><tr><th>Athlete</th>${t.sk.map(k=>`<th class="r" style="white-space:normal;min-width:84px">${esc(k)}</th>`).join('')}</tr></thead><tbody>
+${t.as.map(a=>`<tr><td><b>${esc(a.name)}</b></td>${t.sk.map(k=>{const v=snap(+(a.progress||{})[k]||0);return `<td class="v${v}"><select data-pg="${a.id}" data-e="${esc(k)}" aria-label="${esc(a.name)} ${esc(k)}">${PCT.map(p=>`<option value="${p}" ${p===v?'selected':''}>${PLAB[p]}</option>`).join('')}</select></td>`}).join('')}</tr>`).join('')}
+<tr><td class="foot">Competent</td>${t.sk.map(k=>`<td class="r"><b>${t.as.filter(a=>(+(a.progress||{})[k]||0)>=100).length}/${t.as.length}</b></td>`).join('')}</tr></tbody></table></div>`).join('')||'<div class="card empty">No athletes yet.</div>'};
+let T={plan:'',i:0,left:0,run:false,h:null,lock:null};
+const ld=()=>{const p=S.plans.find(x=>x.id===T.plan);const s=p?rowsOf(p)[T.i]:null;T.left=s?Math.round((+s.m||0)*60):0};
+V.timer=()=>{if(!T.plan&&S.plans[0]){T.plan=S.plans[0].id;ld()}const p=S.plans.find(x=>x.id===T.plan);const R=p?rowsOf(p):[];const s=R[T.i];const d=drill((s?.drills||[])[0]);
+return head('Station Timer','Rotates through each station. Beeps and vibrates on every change and keeps the screen awake while running, on devices that allow it.')+
+`<div class="bar"><select id="tPlan"><option value="">Pick a plan…</option>${S.plans.map(x=>`<option value="${x.id}" ${x.id===T.plan?'selected':''}>${esc(x.title)}</option>`).join('')}</select>${d&&(d.asset||isUrl(d.url))?`<button class="btn ghost" data-a="playD" data-id="${d.id}">${I('play')} Watch drill</button>`:''}</div>
+<div class="clock"><div style="opacity:.85">${p?`Activity ${T.i+1} of ${R.length}`:'No plan loaded'}</div><div style="font-size:24px;font-weight:700;margin:4px 0">${esc(s?.a||'—')}</div><div class="big" id="clk">${mmss(T.left)}</div><div style="opacity:.85;margin-top:8px">${R[T.i+1]?'Next: '+esc(R[T.i+1].a):''}</div></div>
+<div class="bar" style="justify-content:center;margin-top:16px"><button class="btn ghost" data-a="tprev">Back</button><button class="btn" data-a="tgo" style="min-width:140px">${T.run?'Pause':'Start'}</button><button class="btn ghost" data-a="tnext">Skip</button><button class="btn ghost" data-a="treset">Reset</button></div>`};
+let AC;function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.3,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+.2);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.2)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}
+async function wake(on){try{if(on&&'wakeLock'in navigator)T.lock=await navigator.wakeLock.request('screen');else if(T.lock){T.lock.release();T.lock=null}}catch(e){}}
+function tick(){T.left--;if(T.left<=0){beep();const p=S.plans.find(x=>x.id===T.plan);if(p&&T.i<rowsOf(p).length-1){T.i++;ld()}else{T.run=false;clearInterval(T.h);wake(false);toast('All stations done')}if(tab==='timer')soft();return}const c=$('#clk');if(c)c.textContent=mmss(T.left)}
+
+let seasonSel='';let calMonth=TODAY.slice(0,7)+'-01';
+const addMonth=(m,n)=>{const d=new Date(m+'T12:00');d.setMonth(d.getMonth()+n,1);return iso(d)};
+const classesOn=d=>(mode==='coach'&&scope==='mine'&&myTeams().length?myTeams():S.levels).filter(l=>trainsOn(l,d)&&S.athletes.some(a=>inC(a,l)));
+V.cal=()=>{const m0=calMonth,first=monday(m0),mo=m0.slice(0,7);const cells=[];for(let d=first;cells.length<42;d=addD(d,1)){cells.push(d);if(cells.length>=35&&d.slice(0,7)>mo&&dow(d)===6)break}
+const label=new Date(m0+'T12:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+return head('Calendar','Classes, school terms, NZ public holidays and key dates. Tap a day for details.')+
+`${scopeBar()?`<div class="bar">${scopeBar()}</div>`:''}<div class="bar" style="flex-wrap:nowrap"><button class="btn ghost" data-a="calM" data-n="-1" aria-label="Previous month">‹</button><b style="font-size:18px;flex:1;max-width:220px;text-align:center;white-space:nowrap">${label}</b><button class="btn ghost" data-a="calM" data-n="1" aria-label="Next month">›</button><button class="btn ghost" data-a="calM" data-n="0">Today</button></div>
+<div class="calgrid">${DAYS.map(x=>`<div class="cdh">${x}</div>`).join('')}${cells.map(d=>{const ti=termInfo(d),ph=phOn(d),kd=keyDates(d),cl=isClosedDay(d)?[]:classesOn(d),inM=d.slice(0,7)===mo;const se=seasonOf(d);const hol=!ti&&se&&(se.terms||[]).some(t=>t.start);
+return `<button class="cday ${inM?'':'out'} ${d===TODAY?'today':''} ${hol||ph||(ti&&ti.closed)?'off':''}" data-a="calDay" data-d="${d}"><span class="cn">${+d.slice(8)}</span>${dow(d)===0&&ti?`<span class="cw">${ti.closed?'Closed':'W'+ti.week}</span>`:''}
+${ph?`<span class="cph">${esc(ph)}</span>`:''}${kd.map(x=>`<span class="ckd ${esc(x.type)}">${esc(x.title)}</span>`).join('')}${hol&&dow(d)===0&&!ph?'<span class="chol">School holidays</span>':''}
+${cl.length?`<span class="ccl">${cl.slice(0,3).map(l=>`<i>${esc(l)}</i>`).join('')}${cl.length>3?`<i>+${cl.length-3}</i>`:''}</span>`:''}</button>`}).join('')}</div>
+<div class="bar" style="margin-top:12px;font-size:13px;color:var(--mute)"><span><span class="lg" style="background:var(--ink)"></span>Class running</span><span><span class="lg" style="background:var(--gold)"></span>Public holiday</span><span><span class="lg" style="background:var(--soft);border:1px solid var(--line)"></span>School holidays / closed</span></div>
+<div style="margin-top:24px">${V.season()}</div>`};
+function dayDetail(d){const ti=termInfo(d),ph=phOn(d),kd=keyDates(d),closed=isClosedDay(d);const cl=S.levels.filter(l=>trainsOn(l,d)&&S.athletes.some(a=>inC(a,l)));const ps=plansFor(d);
+$('#dlgBody').innerHTML=`<h2>${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2><p>${tLabel(d)||'<span class="foot" style="font-style:normal">Outside term dates</span>'}</p>
+${ph?`<p class="kpi"><b>Public holiday:</b> ${esc(ph)}</p>`:''}${kd.map(x=>`<p class="kpi"><b>${esc(x.type)}:</b> ${esc(x.title)}</p>`).join('')}
+<h3>${closed?'No classes — closed':'Classes'}</h3>${closed?'':cl.map(l=>{const pp=ps.filter(p=>p.levels.includes(l));const n=S.athletes.filter(a=>inC(a,l)&&absFor(a.id,d)).length;const ci=cInfo(l);return `<div class="mini" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${esc(l)}</b>${ci.times&&ci.times[dow(d)]?' · '+esc(ci.times[dow(d)]):''}${teamCoaches(l).length?' · '+teamCoaches(l).map(c=>esc(nm(c))).join(', '):''}<br><span class="foot" style="font-style:normal">${pp.length?pp.map(p=>esc(p.title)).join(', '):'No plan yet'}${n?` · ${n} notified away`:''}</span></span><button data-a="goPlans" data-v="${esc(l)}">Plans</button></div>`}).join('')||'<p class="foot">No classes on this day.</p>'}
+<div class="bar" style="margin-top:14px">${!closed&&cl.length?`<button class="btn" data-a="goRollD" data-d="${d}">${I('clip')} Roll call</button>`:''}<button class="btn ghost" data-a="close">Close</button></div>`;if(!$('#dlg').open)$('#dlg').showModal()}
+
+V.season=()=>{const ed=mode==='admin'&&isAdmin&&tab==='season';const ys=(S.seasons||[]).slice().sort((a,b)=>a.year-b.year);const cy=+TODAY.slice(0,4);
+let se=ys.find(x=>x.id===seasonSel)||ys.find(x=>x.terms.some(t=>t.start&&t.end&&TODAY>=t.start&&TODAY<=t.end))||ys.find(x=>x.year>=cy)||ys[ys.length-1];if(se)seasonSel=se.id;
+const up=se?(se.dates||[]).slice().sort((a,b)=>a.date<b.date?-1:1):[];const TYPES=['Competition','Closed','Holiday','Event','Showcase','Photo day','Other'];
+return head(ed?'Season Setup':(tab==='cal'?'Terms &amp; key dates':'Calendar'),ed?'Set up the year: terms, the weeks you’re open, and key dates. Week numbers count open weeks only, so lesson plans and worksheets line up.':'Terms, open weeks and key dates for the season.')+
+`<div class="bar">${ys.map(x=>`<button class="btn ${x.id===seasonSel?'':'ghost'}" data-a="pickYr" data-id="${x.id}">${x.year}</button>`).join('')}${ed?`<input id="nYear" type="number" placeholder="${(ys.length?Math.max(...ys.map(x=>x.year))+1:cy+1)}" style="width:120px"><button class="btn ghost" data-a="addYr">${I('plus')} Add year</button>`:''}</div>`+
+(!se?`<div class="card empty">${ed?'Add your first year to get started.':'Your admin hasn’t set up the season yet.'}</div>`:
+`<div class="grid">${se.terms.map((t,ti)=>{const ws=termWeeks(t);const open=ws.filter(w=>w.open).length;return `<div class="card"><div class="ch">${ed?`<input data-sy="${se.id}" data-st="${ti}" data-sk="name" value="${esc(t.name||'Term '+t.n)}" style="font-weight:700;font-size:18px;flex:1">`:`<h2>${esc(t.name||'Term '+t.n)}</h2>`}${ed?`<div class="acts"><button data-a="rmTerm" data-id="${se.id}" data-v="${ti}" aria-label="Remove term">${I('trash')}</button></div>`:''}</div>
+<div class="bar" style="margin:10px 0 0">${ed?`<label>Starts<input type="date" data-sy="${se.id}" data-st="${ti}" data-sk="start" value="${esc(t.start||'')}"></label><label>Ends<input type="date" data-sy="${se.id}" data-st="${ti}" data-sk="end" value="${esc(t.end||'')}"></label>`:`<span>${t.start?nice(t.start)+' – '+nice(t.end):'Dates not set'}</span>`}</div>
+${ws.length?`<div class="lbl">${open} open week${open===1?'':'s'}${ed?' · tap a week to open or close it':''}</div><div class="weeks">${ws.map(w=>`<button class="wkb ${w.open?'open':'closed'}" ${ed?`data-a="tgWeek" data-id="${se.id}" data-v="${ti}" data-d="${w.mon}"`:'disabled'}>${w.open?'Week '+w.n:'Closed'}<br><span style="font-weight:500">${new Date(w.mon+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span></button>`).join('')}</div>`:`<p class="foot">${ed?'Add start and end dates to see the weeks.':''}</p>`}</div>`}).join('')}</div>
+${ed?`<div class="bar"><button class="btn ghost" data-a="addTerm" data-id="${se.id}">${I('plus')} Add term</button>${NZ_TERMS[se.year]?`<button class="btn ghost" data-a="nzFill" data-id="${se.id}">Use NZ school terms for ${se.year}</button>`:''}</div>
+<div class="card"><h3>Closures</h3><div class="checks" style="flex-direction:column;align-items:flex-start"><label><input type="checkbox" data-a="tgSe" data-id="${se.id}" data-v="openPH" ${se.openPH?'checked':''}>Open on public holidays</label><label><input type="checkbox" data-a="tgSe" data-id="${se.id}" data-v="noPH" ${se.noPH?'checked':''}>Hide NZ public holidays</label></div><p class="foot" style="font-style:normal;margin-bottom:0">Outside term dates counts as school holidays — no classes. Public holidays include Auckland Anniversary; check with Auckland Council.</p></div>`:''}
+<div class="card"><h2>Coaches by class — ${se.year}</h2><p class="sub">${ed?'Coaches appear here once you’ve created their login in Users & Logins. '+'A class can have several coaches — they share its plans, roll and roster.':'Who’s coaching each class this year.'}</p>
+${S.levels.map(l=>{const cs=(se.assign||{})[l]||[];const avail=coachList().filter(c=>!cs.includes(c));return `<div class="mini" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:120px">${esc(l)}</b><span class="chips" style="flex:1">${cs.map(c=>`<span class="chip p">${esc(nm(c))}${ed?`<button data-a="rmAsg" data-id="${se.id}" data-v="${esc(l)}" data-d="${esc(c)}" aria-label="Remove">×</button>`:''}</span>`).join('')||'<span class="foot">No coach yet</span>'}</span>${ed&&avail.length?`<select data-asg="${esc(l)}" data-sy2="${se.id}" style="min-height:40px;font-size:14px"><option value="">+ Add coach</option>${avail.map(c=>`<option value="${esc(c)}">${esc(nm(c))}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>
+<div class="card"><h2>Key dates</h2>${ed?`<div class="bar" style="margin:10px 0"><label>Date<input type="date" id="kD"></label><label>Until <span class="foot" style="font-weight:400">(optional)</span><input type="date" id="kTo"></label><label>Type<select id="kT">${opts(TYPES,'Competition')}</select></label><label style="flex:1 1 220px">What’s on<input style="width:100%" id="kN" placeholder="e.g. Cheersport Nationals, Gym closed, Photo day"></label><button class="btn" data-a="addKD" data-id="${se.id}">Add</button></div>`:''}
+${up.map(x=>`<div class="mini" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><span class="kd ${esc(x.type)}">${esc(x.type)}</span> <b>${esc(x.title)}</b><br>${nice(x.date)}${x.to&&x.to!==x.date?' – '+nice(x.to):''}${(()=>{const i=termInfo(x.date);return i?` · ${esc(i.name)}${i.week?', Week '+i.week:''}`:''})()}</span>${ed?`<button data-a="rmKD" data-id="${se.id}" data-v="${x.id}">Remove</button>`:''}</div>`).join('')||'<p class="foot">No key dates yet.</p>'}</div>`)};
+V.notes=()=>{const ds=Object.keys(S.notes).filter(d=>S.notes[d]&&S.notes[d].t).sort().reverse();const cur=(S.notes[day]||{}).t||'';
+return head('Practice Notes','Saved by date — what worked, who needs extra help, anything to watch.')+
+`<div class="grid"><div class="card form"><input type="date" id="day" value="${day}"><textarea id="nTxt" placeholder="Notes for this practice…">${esc(cur)}</textarea><button class="btn" data-a="saveN">Save note</button></div>
+<div class="card"><h3>Saved notes</h3>${ds.map(d=>`<div class="mini"><b>${nice(d)}</b>${S.notes[d].by?` · ${esc(nm(S.notes[d].by))}`:''}<br>${esc(S.notes[d].t.slice(0,180))}<br><button data-a="openN" data-d="${d}">Open</button></div>`).join('')||'<p class="foot">No notes yet.</p>'}</div></div>`};
+
+const subHTML=d=>{const ps=plansFor(d);const lv=[...new Set(ps.flatMap(p=>p.levels))];const as=S.athletes.filter(a=>lv.some(l=>schedIn(a,l,d)));
+return `<div class="sheet"><h2>${esc(S.club)} — Substitute Sheet</h2><p><b>${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b> · Regular coach: ${esc(nm(ME()))}</p>
+<p><b>Week focus:</b> ${esc(S.focus.week)}<br><b>Month focus:</b> ${esc(S.focus.month)}</p>
+${ps.map(p=>`<h3>${esc(p.title)} (${p.levels.map(esc).join(', ')})</h3>${p.kpi?`<p><b>KPI:</b> ${esc(p.kpi)}</p>`:''}${p.learn?`<p><b>Today we are learning to:</b> ${esc(p.learn)}</p>`:''}${planTable(p,true)}${p.notes?`<p><i>${esc(p.notes)}</i></p>`:''}`).join('')||'<p>No plans scheduled for this day.</p>'}
+<h3>Expected athletes (${as.length})</h3><table><tr><th>Name</th><th>Team</th><th>Notices</th><th>P / A / T / LE</th></tr>${as.map(a=>{const n=absFor(a.id,d);return `<tr><td>${esc(a.name)}</td><td>${cls(a).filter(c=>lv.includes(c)).map(esc).join(', ')}</td><td>${n?'Notified absent: '+esc(n.reason):''}${openInj(a.id).map(x=>' Injury: '+esc(x.part)+' ('+esc(x.train)+')').join('')}</td><td>☐ ☐ ☐ ☐</td></tr>`}).join('')}</table>
+<h3>Notes from coach</h3><p>${esc((S.notes[d]||{}).t||'—')}</p><p style="margin-top:24px">Sub's name: ____________________ &nbsp; Signature: ____________________</p></div>`};
+V.sub=()=>head('Substitute Sheet','A one-page sheet for whoever covers: plans, stations, focus, expected athletes and a tick-box roll.')+
+`<div class="bar"><input type="date" id="day" value="${day}"><button class="btn" data-a="printSub">${I('print')} Print / Save PDF</button><button class="btn ghost" data-a="copySub">${I('copy')} Copy as text</button></div><div id="subSheet">${subHTML(day)}</div>`;
+
+const myLast=()=>S.checkins.filter(c=>c.coach===ME()).sort((a,b)=>a.at-b.at).slice(-1)[0];
+const doneBy=(c,u)=>S.cdone.some(x=>x.c===c&&x.u===u);
+const nextSession=l=>{const days=new Set(cDays(l));for(let i=0;i<21;i++){const d=addD(TODAY,i);const ti=termInfo(d);if(days.has(dow(d))&&!isClosedDay(d))return d}return null};
+const IST={draft:['Draft','#6b6b6b'],submitted:['Waiting for admin approval','#9a5b00'],returned:['Returned to coach','#b42318'],approved:['Approved · shared with parents','#1f7a45']};
+const incTxt=x=>{const t=x.time?x.time:'';return `${nice(x.date)}${t?' at '+t:''}`};
+function incCard(x,mode){const a=S.athletes.find(y=>y.id===x.athlete);const st=IST[x.status]||IST.draft;const par=mode==='parent';
+return `<div class="card" style="border-left:3px solid ${x.emergency==='Yes'?'#d92d20':'var(--gold)'}"><div class="ch" style="flex-wrap:wrap;gap:12px"><div style="flex:1 1 340px">
+<p class="meta" style="margin:0 0 4px">Injury report${x.cls?' · '+esc(x.cls):''}${par?'':` · <span style="color:${st[1]}">${st[0]}</span>`}</p><p class="name">${esc(a?a.name:'Former athlete')}</p>
+<p class="foot" style="font-style:normal;margin:2px 0 10px">${incTxt(x)}${par?'':' · reported by '+esc(nm(x.by))}</p>
+<table style="font-size:14px"><tbody>
+<tr><th style="width:170px">Body part injured</th><td>${esc(x.part)}</td></tr>
+<tr><th>What happened</th><td style="white-space:pre-line">${esc(x.what)}</td></tr>
+<tr><th>Witnessed by</th><td>${esc(x.witness||'—')}</td></tr>
+<tr><th>Actions taken by coaches</th><td style="white-space:pre-line">${esc(x.actions||'—')}</td></tr>
+<tr><th>Escalated to emergency services</th><td>${x.emergency==='Yes'?`<b style="color:#d92d20">Yes</b>${x.emergencyDetail?' — '+esc(x.emergencyDetail):''}`:'No'}</td></tr>
+${x.parentNote?`<tr><th>Message from the club</th><td style="white-space:pre-line">${esc(x.parentNote)}</td></tr>`:''}
+</tbody></table>
+${!par&&x.adminNote?`<p class="kpi" style="margin-top:10px"><b>Admin:</b> ${esc(x.adminNote)}</p>`:''}${!par&&x.status==='approved'?`<p class="foot" style="font-style:normal">Approved by ${esc(nm(x.approvedBy))} · ${new Date(x.approvedAt).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p>`:''}</div>
+${mode==='admin'&&x.status==='submitted'?`<div class="bar" style="margin:0;align-self:center;flex-direction:column;align-items:stretch"><button class="btn" data-a="incApprove" data-id="${x.id}">${I('check')} Approve &amp; share with parents</button><button class="btn ghost" data-a="incEdit" data-id="${x.id}">Edit wording</button><button class="btn ghost" data-a="incReturn" data-id="${x.id}">Return to coach</button></div>`:''}
+${mode==='coach'&&(x.status==='draft'||x.status==='returned')&&x.by===ME()?`<div class="bar" style="margin:0;align-self:center"><button class="btn" data-a="incEdit" data-id="${x.id}">${I('edit')} Edit &amp; send</button></div>`:''}
+${par?`<div class="bar" style="margin:0;align-self:flex-start"><button class="btn ghost" data-a="incPrint" data-id="${x.id}">${I('print')} Print</button></div>`:''}</div></div>`}
+function incForm(x,aid){const nowT=new Date().toTimeString().slice(0,5);x=x||{id:'',athlete:aid||'',cls:'',date:TODAY,time:nowT,part:'',what:'',witness:'',actions:'',emergency:'No',emergencyDetail:''};
+const mt=myTeams().length?myTeams():S.levels;const pool=S.athletes.filter(a=>cls(a).some(c=>mt.includes(c))||a.id===x.athlete).sort((a,b)=>a.name.localeCompare(b.name));const adm=mode==='admin';
+$('#dlgBody').innerHTML=`<h2>${x.id?'Edit':'New'} injury report</h2><p class="sub">${adm?'Edit the wording before it goes to parents.':'Fill this in as soon as you can after the injury. It goes to admin to approve before parents see it.'}</p><form class="form" id="incF">
+<div class="bar" style="margin:0"><label style="flex:1 1 220px">Athlete<select name="athlete" required><option value="">Choose…</option>${pool.map(a=>`<option value="${a.id}" ${a.id===x.athlete?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label><label style="flex:1 1 160px">Class<select name="cls"><option value="">—</option>${S.levels.map(l=>`<option ${l===x.cls?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
+<div class="bar" style="margin:0"><label>Date<input type="date" name="date" required value="${esc(x.date)}"></label><label>Time<input type="time" name="time" required value="${esc(x.time)}"></label></div>
+<label>Body part injured<input name="part" required value="${esc(x.part)}" placeholder="e.g. Left wrist, right ankle, head"></label>
+<label>What happened<textarea name="what" required placeholder="Describe the skill or activity and how the injury happened">${esc(x.what)}</textarea></label>
+<label>Who witnessed it<input name="witness" value="${esc(x.witness)}" placeholder="e.g. Coach Ana, spotter Maia"></label>
+<label>Follow-up actions taken by coaches<textarea name="actions" placeholder="e.g. Ice pack applied, sat out for 15 min, parent called at pick-up">${esc(x.actions)}</textarea></label>
+<div><b>Escalated to emergency services?</b><div class="checks" style="margin-top:6px"><label><input type="radio" name="emergency" value="No" ${x.emergency!=='Yes'?'checked':''}>No</label><label><input type="radio" name="emergency" value="Yes" ${x.emergency==='Yes'?'checked':''}>Yes</label></div></div>
+<label>If yes — what happened <span class="foot" style="font-weight:400">(e.g. ambulance called 5:12pm, taken to Starship)</span><input name="emergencyDetail" value="${esc(x.emergencyDetail||'')}"></label>
+${adm?`<label>Message to parents <span class="foot" style="font-weight:400">(optional, shown with the report)</span><textarea name="parentNote" style="min-height:70px">${esc(x.parentNote||'')}</textarea></label>`:''}
+<div class="bar">${adm?`<button class="btn" name="go" value="approve">${I('check')} Save &amp; approve</button><button class="btn ghost" name="go" value="save">Save only</button>`:`<button class="btn" name="go" value="submit">Send to admin for approval</button><button class="btn ghost" name="go" value="draft">Save draft</button>`}<button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+$('#incF').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const go=e.submitter&&e.submitter.value||'draft';if(f.get('emergency')==='Yes'&&!f.get('emergencyDetail')&&go!=='draft')return toast('Add what happened with emergency services');
+const n={...x,id:x.id||uid(),athlete:f.get('athlete'),cls:f.get('cls'),date:f.get('date'),time:f.get('time'),part:f.get('part').trim(),what:f.get('what').trim(),witness:f.get('witness').trim(),actions:f.get('actions').trim(),emergency:f.get('emergency'),emergencyDetail:(f.get('emergencyDetail')||'').trim(),by:x.by||ME(),at:x.at||Date.now(),updatedAt:Date.now()};
+if(adm){n.parentNote=(f.get('parentNote')||'').trim();if(go==='approve'){n.status='approved';n.approvedBy=ME();n.approvedAt=Date.now()}}else n.status=go==='submit'?'submitted':'draft';
+const i=S.incidents.findIndex(y=>y.id===n.id);i>=0?S.incidents[i]=n:S.incidents.push(n);$('#dlg').close();render();toast(adm?(go==='approve'?'Approved — parents can now see it':'Saved'):(go==='submit'?'Sent to admin for approval':'Draft saved'))};if(!$('#dlg').open)$('#dlg').showModal()}
+const RCATS=['Billing / payment','Parent concern or complaint','Enrolment or class change','Injury follow-up','Behaviour or safety','Equipment or facility','Uniform or merchandise','Other'];
+function myReports(){const mine=(S.removals||[]).filter(x=>x.by===ME()).sort((a,b)=>b.at-a.at);const open=mine.filter(x=>x.status==='pending');const myInc=(S.incidents||[]).filter(x=>x.by===ME()&&x.status!=='approved');
+return `<div class="card" style="margin-top:18px"><div class="ch" style="align-items:center;flex-wrap:wrap"><div><h2>Report to admin</h2><p class="foot" style="font-style:normal;margin:2px 0 0">Billing issues, parent concerns, class changes, facility problems — anything admin needs to follow up.</p></div><div class="bar" style="margin:0"><button class="btn ghost" data-a="newInc">${I('band')} Injury report</button><button class="btn" data-a="repA">${I('flagI')} New report</button></div></div>
+${myInc.length?`<div class="lbl">My injury reports</div>${myInc.map(x=>`<div class="mini" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${esc(aName(x.athlete))}</b> · ${esc(x.part)} · ${nice(x.date)}${x.adminNote?'<br><span class="foot" style="font-style:normal">Admin: '+esc(x.adminNote)+'</span>':''}</span><span style="display:flex;gap:6px;align-items:center"><span class="chip" style="color:${IST[x.status][1]}">${IST[x.status][0]}</span>${x.status!=='submitted'?`<button data-a="incEdit" data-id="${x.id}">Edit</button>`:''}</span></div>`).join('')}`:''}
+${mine.length?`<div class="lbl">My reports · ${open.length} open</div>${mine.slice(0,4).map(x=>`<div class="mini" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${esc(x.kind==='report'?x.category:'Roster removal')}</b>${x.athlete?' · '+esc(aName(x.athlete)):''}${x.cls?' · '+esc(x.cls):''}<br><span class="foot" style="font-style:normal">${new Date(x.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${x.resolveNote?' · Admin: '+esc(x.resolveNote):''}</span></span><span class="chip ${x.status==='pending'?'p':''}" style="${x.status!=='pending'?'background:var(--okbg);color:var(--ok)':''}">${x.status==='pending'?'Open':x.status==='undone'?'Reversed':'Done'}</span></div>`).join('')}`:''}</div>`}
+function reportForm(aid){const mt=myTeams().length?myTeams():S.levels;const a=S.athletes.find(x=>x.id===aid);const pool=S.athletes.filter(x=>cls(x).some(c=>mt.includes(c))||x.id===aid).sort((x,y)=>x.name.localeCompare(y.name));
+$('#dlgBody').innerHTML=`<h2>Report to admin</h2><p class="sub">Admin gets this in their Follow-ups list.</p><div class="form">
+<label>What’s it about?<select id="rpC">${RCATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
+<div class="bar" style="margin:0"><label style="flex:1 1 220px">Athlete <span class="foot" style="font-weight:400">(optional)</span><select id="rpA"><option value="">Not about one athlete</option>${pool.map(x=>`<option value="${x.id}" ${x.id===aid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label style="flex:1 1 180px">Class <span class="foot" style="font-weight:400">(optional)</span><select id="rpL"><option value="">—</option>${S.levels.map(l=>`<option ${a&&cls(a)[0]===l?'selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
+<label>Details<textarea id="rpN" placeholder="e.g. Mum says she was charged twice for Term 4 and wants a call back"></textarea></label>
+<div class="checks"><label><input type="checkbox" id="rpU">Urgent</label></div>
+<div class="bar"><button class="btn" data-a="doRep">${I('flagI')} Send to admin</button><button class="btn ghost" data-a="close">Cancel</button></div></div>`;if(!$('#dlg').open)$('#dlg').showModal()}
+function myClasses(){const mt=myTeams();if(!mt.length)return `<div class="card"><h2>My classes</h2><p class="sub" style="margin:0">You haven’t been assigned to any classes yet — your admin sets this up in Season Setup.</p></div>`;
+return `<h2 style="margin:0 0 10px">My classes</h2><div class="grid">${mt.map(l=>{const as=S.athletes.filter(a=>inC(a,l)).sort((a,b)=>a.name.localeCompare(b.name));const nd=nextSession(l);const ps=nd?plansFor(nd).filter(p=>p.levels.includes(l)):[];const co=teamCoaches(l).filter(c=>c!==ME());
+const todayTrain=trainsOn(l,TODAY)&&!isClosedDay(TODAY);const sched=as.filter(a=>schedIn(a,l,TODAY));const mk=sched.filter(a=>marked(TODAY,a.id,l)).length;
+const inj=as.flatMap(a=>openInj(a.id));const ab=nd?as.filter(a=>absFor(a.id,nd)):[];
+return `<div class="card"><div class="ch"><div><p class="name">${esc(l)}</p><p class="meta" style="margin:2px 0 6px">${cDays(l).map(x=>DAYS[x]+(cInfo(l).times&&cInfo(l).times[x]?' '+esc(cInfo(l).times[x]):'')).join(' · ')||'No days set'}</p><p class="foot" style="font-style:normal;margin:0 0 6px">${as.length} athletes${co.length?' · with '+co.map(c=>esc(nm(c))).join(', '):''}</p></div>${isPrep(l)?'<span class="chip p">Prep</span>':''}</div>
+<div class="kpi" style="margin:6px 0"><b>Next practice:</b> ${nd?(nd===TODAY?'Today':new Date(nd+'T12:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})):'none scheduled'} ${nd?tLabel(nd):''}<br>${ps.length?ps.map(p=>`<button class="play" data-a="goPlans" data-v="${esc(l)}" style="margin-top:6px">${I('pencil')} ${esc(p.title)}</button>`).join(' '):`<button class="play" data-a="newPlanFor" data-v="${esc(l)}" data-d="${nd||''}" style="margin-top:6px">${I('plus')} No plan yet — create one</button>`}</div>
+${todayTrain?`<div class="bar" style="margin:8px 0"><button class="btn ${mk===sched.length?'green':''}" data-a="goRoll" data-v="${esc(l)}">${I('clip')} ${mk===sched.length?'Roll done':'Take roll'} · ${mk}/${sched.length}</button></div>`:''}
+${inj.map(x=>`<span class="flag inj">${I('band')} ${esc(aName(x.athlete))}: ${esc(x.part)}</span>`).join('')}${ab.map(a=>{const n=absFor(a.id,nd);return `<span class="flag abs">${I('away')} ${esc(a.name)} away · ${esc(n.reason)}</span>`}).join('')}
+<div class="lbl">Roster</div>${as.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(a.name)}</span><span class="foot" style="font-style:normal">${(a.pos||[]).map(esc).join(', ')}</span></div>`).join('')||'<p class="foot">No athletes yet.</p>'}
+<div class="bar" style="margin:12px 0 0"><button class="btn ghost" data-a="goPlans" data-v="${esc(l)}">${I('pencil')} Plans</button><button class="btn ghost" data-a="goProg" data-v="${esc(l)}">${I('chart')} Progress</button></div></div>`}).join('')}</div>`}
+V.hub=()=>{const last=myLast();const inNow=last&&last.type==='in';const kds=(S.seasons||[]).flatMap(se=>se.dates||[]).filter(x=>(x.to||x.date)>=TODAY).sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
+return head(`Hi ${esc(nm(ME()))==='You'?'coach':esc(nm(ME()))}`,'Your classes, athletes and plans — plus check-in, education and what’s coming up.')+myClasses()+myReports()+
+`<div class="grid"><div class="card"><h2>Check in</h2><p class="sub">${inNow?`On the floor since ${new Date(last.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:last?`Last checked out ${new Date(last.at).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}`:'Not checked in yet.'}</p>
+
+${inNow?`<p style="margin:0 0 10px">Coaching: <b>${esc(last.cls||'—')}</b></p>`:`<label class="form" style="margin-bottom:10px">What are you checking in for?<select id="ciCls">${(()=>{const mt=myTeams().length?myTeams():S.levels;const today=mt.filter(l=>trainsOn(l,TODAY));const rest=mt.filter(l=>!today.includes(l));return (today.length?`<optgroup label="On today">${today.map(l=>`<option>${esc(l)}</option>`).join('')}</optgroup>`:'')+(rest.length?`<optgroup label="${myTeams().length?'My other classes':'Classes'}">${rest.map(l=>`<option>${esc(l)}</option>`).join('')}</optgroup>`:'')})()}<option value="Admin">Admin / office time</option></select></label>`}
+<button class="btn ${inNow?'ghost':''}" data-a="check">${I('check')} ${inNow?'Check out':'Check in for coaching'}</button>
+<div class="lbl">My hours this week</div><b style="font-size:28px">${hoursFor(ME(),monday(TODAY),TODAY).toFixed(1)} h</b></div>
+<div class="card"><h2>Education</h2>${S.courses.map(c=>`<div class="mini" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="cb" data-cr="${c.id}" ${doneBy(c.id,ME())?'checked':''}><span style="${doneBy(c.id,ME())?'text-decoration:line-through;color:var(--mute)':''}">${esc(c.t)}</span></label>${c.asset||isUrl(c.url)?`<button class="play" data-a="playC" data-id="${c.id}">${I('play')} Watch</button>`:''}</div>`).join('')||'<p class="foot">No education videos yet.</p>'}
+<p class="foot">${S.courses.filter(c=>doneBy(c.id,ME())).length} of ${S.courses.length} complete</p></div></div>
+${kds.length?`<div class="card"><h2>Coming up</h2>${tLabel(TODAY)}${kds.map(x=>`<div class="mini"><span class="kd ${esc(x.type)}">${esc(x.type)}</span> <b>${esc(x.title)}</b> · ${nice(x.date)}${x.to?' – '+nice(x.to):''}</div>`).join('')}</div>`:''}
+${S.docs.length?`<div class="card"><h2>Planning documents</h2>${S.docs.map(d=>`<div class="mini" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(d.t)}</b>${d.desc?`<br><span style="color:var(--mute)">${esc(d.desc)}</span>`:''}</span>${docLink(d)}</div>`).join('')}</div>`:''}
+`};
+V.shifts=()=>{const last=myLast();return head('Shifts &amp; Hours','Away? Post your session and another coach can pick it up.')+`<div class="card"><div class="lbl" style="margin-top:0">My hours this week</div><b style="font-size:28px">${hoursFor(ME(),monday(TODAY),TODAY).toFixed(1)} h</b> <span class="foot">from check-ins</span></div>
+<div class="card bar"><input type="date" id="sD" value="${TODAY}"><input id="sT" placeholder="Time, e.g. 4–6pm"><select id="sG">${opts(myTeams().length?myTeams():S.levels,(myTeams()[0]||S.levels[0]))}</select><button class="btn" data-a="addS">Post shift</button></div>
+<div class="grid">${S.shifts.slice().sort((a,b)=>a.date<b.date?-1:1).map(s=>`<div class="card"><p class="name" style="font-size:20px">${nice(s.date)} · ${esc(s.time)}</p><p class="meta">${esc(s.group)} • posted by ${esc(nm(s.coach))}</p>
+<span class="chip ${s.status==='open'?'p':''}" style="${s.status!=='open'?'background:var(--okbg);color:var(--ok);font-weight:600':''}">${s.status==='open'?'Needs cover':'Covered by '+esc(nm(s.by))}</span>
+<div class="bar" style="margin:12px 0 0">${s.status==='open'&&s.coach!==ME()?`<button class="btn" data-a="takeS" data-id="${s.id}">I'll cover it</button>`:''}${s.coach===ME()||s.by===ME()||isAdmin?`<button class="btn ghost" data-a="delS" data-id="${s.id}">Remove</button>`:''}</div></div>`).join('')||'<p class="foot">No shifts posted.</p>'}</div>`};
+const docLink=d=>d.asset?(vsrc(d)?`<a class="btn ghost" href="${esc(vsrc(d))}" target="_blank" rel="noopener">Open</a>`:'<span class="foot">Loading…</span>'):isUrl(d.url)?`<a class="btn ghost" href="${esc(d.url)}" target="_blank" rel="noopener">Open</a>`:'';
+
+/* ---------- admin views ---------- */
+function sessions(from,to){const by={};S.checkins.slice().sort((a,b)=>a.at-b.at).forEach(c=>{(by[c.coach]=by[c.coach]||[]).push(c)});const out=[];
+for(const k in by){const l=by[k];for(let i=0;i<l.length;i++){if(l[i].type!=='in')continue;const nx=l[i+1];const d=iso(l[i].at);if(d<from||d>to)continue;out.push({coach:k,cls:l[i].cls||'Unspecified',start:l[i].at,end:nx&&nx.type==='out'?nx.at:null})}}return out}
+const hoursFor=(c,f,t)=>sessions(f,t).filter(s=>s.coach===c&&s.end).reduce((h,s)=>h+(s.end-s.start)/36e5,0);
+let fuFilter='All';
+V.follow=()=>{const incP=(S.incidents||[]).filter(x=>x.status==='submitted').sort((a,b)=>(b.emergency==='Yes')-(a.emergency==='Yes')||a.updatedAt-b.updatedAt);const incD=(S.incidents||[]).filter(x=>x.status==='approved').sort((a,b)=>b.approvedAt-a.approvedAt).slice(0,30);const all=(S.removals||[]);const isR=x=>x.kind==='report';const pass=x=>fuFilter==='All'||(fuFilter==='Reports'?isR(x):fuFilter==='Roster removals'?!isR(x):false);
+const pend=all.filter(x=>x.status==='pending'&&pass(x)).sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||b.at-a.at);const done=all.filter(x=>x.status!=='pending'&&pass(x)).sort((a,b)=>(b.doneAt||b.at)-(a.doneAt||a.at)).slice(0,40);
+const cnt=k=>k==='Injury reports'?incP.length:all.filter(x=>x.status==='pending'&&(k==='All'||(k==='Reports'?isR(x):!isR(x)))).length+(k==='All'?incP.length:0);
+const card=x=>{const a=x.athlete?S.athletes.find(y=>y.id===x.athlete):null;const still=cls(a);const R=isR(x);
+return `<div class="card" style="${x.urgent&&x.status==='pending'?'border-left:3px solid #d92d20':''}"><div class="ch" style="flex-wrap:wrap"><div style="flex:1 1 320px"><p class="meta" style="margin:0 0 4px">${R?esc(x.category):'Roster removal'}${x.urgent?' · <span style="color:#d92d20">Urgent</span>':''}</p><p class="name">${a?esc(a.name):(x.athlete?'Former athlete':'General')}</p>
+<p class="foot" style="font-style:normal;margin:2px 0 8px">${R?(x.cls?esc(x.cls):''):`Removed from ${esc(x.cls)}`}</p>
+<p style="margin:0;white-space:pre-line">${R?'':`<b>${esc(x.reason)}</b>${x.note?' — ':''}`}${esc(x.note||'')}</p><p class="foot" style="font-style:normal;margin:8px 0 0">From ${esc(nm(x.by))} · ${new Date(x.at).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${a?(R?'':' · '+(still.length?'Still in: '+still.map(esc).join(', '):'No longer in any class')):''}${a&&a.cmId?` · Class Manager student #${a.cmId}`:''}</p>
+${x.status!=='pending'?`<p class="kpi" style="margin-top:10px"><b>${x.status==='undone'?'Put back in class':'Followed up'}</b>${x.resolveNote?': '+esc(x.resolveNote):''} · ${esc(nm(x.doneBy))}</p>`:''}</div>
+${x.status==='pending'?`<div class="bar" style="margin:0;align-self:center"><button class="btn" data-a="rmDone" data-id="${x.id}">${I('check')} Followed up</button>${!R&&a?`<button class="btn ghost" data-a="rmUndo" data-id="${x.id}">Put back in ${esc(x.cls)}</button>`:''}</div>`:''}</div></div>`};
+const showInc=fuFilter==='All'||fuFilter==='Injury reports';
+return head('Follow-ups','Injury reports to approve, coach reports and roster removals. Urgent ones are at the top.')+
+`<div class="seg" style="display:inline-flex;margin-bottom:16px;flex-wrap:wrap">${['All','Injury reports','Reports','Roster removals'].map(k=>`<button data-a="fuF" data-v="${k}" class="${fuFilter===k?'on':''}">${k}${cnt(k)?` (${cnt(k)})`:''}</button>`).join('')}</div>`+
+(showInc&&incP.length?`<h2 style="margin:0 0 10px">Injury reports to approve</h2>${incP.map(x=>incCard(x,'admin')).join('')}${fuFilter==='All'&&pend.length?'<h2 style="margin:18px 0 10px">Other follow-ups</h2>':''}`:'')+(fuFilter==='Injury reports'?(incP.length?'':'<div class="card empty">No injury reports waiting.</div>')+(incD.length?`<details><summary style="cursor:pointer;font-weight:600;margin:10px 0">Approved (${incD.length})</summary>${incD.map(x=>incCard(x,'admin')).join('')}</details>`:''):(pend.map(card).join('')||(showInc&&incP.length?'':'<div class="card empty">Nothing to follow up.</div>'))+(done.length?`<details><summary style="cursor:pointer;font-weight:600;margin:10px 0">Done (${done.length})</summary>${done.map(card).join('')}</details>`:''))};
+V.over=()=>{const pendRm=(S.removals||[]).filter(x=>x.status==='pending').length+(S.incidents||[]).filter(x=>x.status==='submitted').length;const f30=addD(TODAY,-29);let a=0,tot=0;for(const d in S.attendance)if(d>=f30)for(const id in S.attendance[d]){const s=S.attendance[d][id].s;if(s){tot++;if(s!=='A')a++}}
+const flags=S.injuries.filter(x=>x.open);const absT=S.absences.filter(x=>absFor(x.athlete,TODAY)===x);const onFloor=sessions('0000',TODAY).filter(s=>!s.end&&iso(s.start)===TODAY);
+return head('Gym Overview','How the whole gym is tracking — progress by team, attendance, injuries and who is coaching right now.')+
+`<div class="stats"><div class="stat"><b>${S.athletes.length}</b><span>Athletes</span></div><div class="stat"><b>${tot?Math.round(a/tot*100)+'%':'–'}</b><span>Attendance, last 30 days</span></div><div class="stat"><b>${flags.length}</b><span>Open injuries</span></div><div class="stat"><b>${absT.length}</b><span>Notified absent today</span></div><div class="stat"><b>${S.shifts.filter(s=>s.status==='open').length}</b><span>Shifts needing cover</span></div><div class="stat"><b>${onFloor.length}</b><span>Coaches checked in now</span></div></div>
+<div class="card scroll"><h2>Tumble progress by class</h2><table><thead><tr><th>Class</th><th class="r">Athletes</th><th>Skill level</th><th class="r">Skills competent</th><th class="r">Skills in progress</th><th>Most common next skill</th></tr></thead><tbody>
+${S.levels.map(l=>{const as=S.athletes.filter(x=>inC(x,l));const all=as.flatMap(x=>Object.entries(x.progress||{}).filter(([k])=>allSkills().includes(k)));const nx={};as.forEach(x=>{const k=allSkills().find(k=>(+(x.progress||{})[k]||0)<100);if(k)nx[k]=(nx[k]||0)+1});const top=Object.entries(nx).sort((a,b)=>b[1]-a[1])[0];
+return `<tr><td><b>${esc(l)}</b></td><td class="r">${as.length}</td><td>${esc(clsLvl(l))}</td><td class="r">${all.filter(([,v])=>+v===100).length}</td><td class="r">${all.filter(([,v])=>+v>0&&+v<100).length}</td><td>${top?esc(top[0])+' ('+top[1]+')':'–'}</td></tr>`}).join('')}</tbody></table></div>
+${pendRm?`<div class="card" style="border-left:3px solid #d92d20"><div class="ch" style="align-items:center"><div><h3 style="margin:0">${pendRm} follow-up${pendRm>1?'s':''} waiting</h3><p class="foot" style="font-style:normal;margin:4px 0 0">Coach reports and roster removals.${(S.removals||[]).some(x=>x.status==='pending'&&x.urgent)?' <b style="color:#d92d20">Includes urgent.</b>':''}</p></div><button class="btn" data-t="follow">Review</button></div></div>`:''}<div class="grid"><div class="card"><h3>Open injuries</h3>${flags.map(x=>`<div class="mini"><b>${esc(aName(x.athlete))}</b> — ${esc(x.part)} · ${esc(x.train)}</div>`).join('')||'<p class="foot">No open injuries.</p>'}${absT.length?`<h3 style="margin-top:14px">Away today</h3>${absT.map(x=>`<div class="mini"><b>${esc(aName(x.athlete))}</b> — ${esc(x.reason)}</div>`).join('')}`:''}</div>
+<div class="card"><h3>On the floor now</h3>${onFloor.map(s=>`<div class="mini"><b>${esc(nm(s.coach))}</b> since ${new Date(s.start).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</div>`).join('')||'<p class="foot">No one checked in.</p>'}</div></div>`};
+V.hours=()=>{const ss=sessions(rFrom,rTo);const cs=[...new Set(ss.map(s=>s.coach))];
+return head('Coach Hours','Hours logged from coach check-ins and check-outs. Sessions still open are shown but not counted.')+
+`<div class="bar"><label>From <input type="date" id="rFrom" value="${rFrom}"></label><label>To <input type="date" id="rTo" value="${rTo}"></label><button class="btn ghost" data-a="copyHours">${I('copy')} Copy</button></div>
+<div class="card scroll"><table id="hrs"><thead><tr><th>Coach</th><th class="r">Sessions</th><th class="r">Hours</th><th>Coaching vs admin</th><th class="r">Open now</th></tr></thead><tbody>${cs.map(c=>{const by={};ss.filter(s=>s.coach===c&&s.end).forEach(s=>by[s.cls]=(by[s.cls]||0)+(s.end-s.start)/36e5);return `<tr><td><b>${esc(nm(c))}</b></td><td class="r">${ss.filter(s=>s.coach===c).length}</td><td class="r">${hoursFor(c,rFrom,rTo).toFixed(1)}</td><td style="font-size:13px">${Object.entries(by).map(([k,h])=>`${esc(k)} ${h.toFixed(1)}h`).join(' · ')||'–'}</td><td class="r">${ss.some(s=>s.coach===c&&!s.end)?'Yes':''}</td></tr>`}).join('')||'<tr><td colspan="5" class="foot">No check-ins in this range.</td></tr>'}</tbody></table></div>
+<div class="card"><h3>Sessions</h3>${ss.slice().reverse().slice(0,60).map(s=>`<div class="mini"><b>${esc(nm(s.coach))}</b> · ${esc(s.cls)} · ${new Date(s.start).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} → ${s.end?new Date(s.end).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+` (${((s.end-s.start)/36e5).toFixed(1)} h)`:'still checked in'}</div>`).join('')||'<p class="foot">None.</p>'}</div>`};
+let cpCls='',cpDate='',cpTerm='';
+const sessionsFor=l=>{const out=[];const yrs=(S.seasons||[]).filter(se=>(se.terms||[]).some(t=>t.start));
+if(yrs.length){for(const se of yrs)for(const t of se.terms){if(!t.start||!t.end)continue;for(let d=t.start;d<=t.end;d=addD(d,1))if(trainsOn(l,d)&&!isClosedDay(d))out.push({d,term:se.year+' · '+(t.name||'Term '+t.n)})}}
+else{for(let d=addD(TODAY,-56);d<=addD(TODAY,56);d=addD(d,1))if(trainsOn(l,d))out.push({d,term:'Recent & upcoming'})}return out};
+V.cplans=()=>{if(!S.levels.includes(cpCls))cpCls=S.levels[0]||'';const l=cpCls;const ss=sessionsFor(l);const terms=[...new Set(ss.map(x=>x.term))];
+if(!ss.some(x=>x.d===cpDate))cpDate=(ss.find(x=>x.d>=TODAY)||ss[ss.length-1]||{}).d||'';const curT=(ss.find(x=>x.d===cpDate)||{}).term;if(!terms.includes(cpTerm))cpTerm=curT||terms[0]||'';
+const inT=ss.filter(x=>x.term===cpTerm);const ps=cpDate?plansFor(cpDate).filter(p=>p.levels.includes(l)):[];const as=S.athletes.filter(a=>inC(a,l));
+const mk=cpDate?as.filter(a=>marked(cpDate,a.id,l)):[];const pres=mk.filter(a=>att(cpDate,a.id,l).s!=='A').length;
+const ci=S.checkins.filter(c=>c.type==='in'&&c.cls===l&&iso(c.at)===cpDate);
+return head('Coach Plans','Choose a class, then a session date, to see the plan, the roll and who coached it.')+
+`<div class="chips" style="margin-bottom:16px">${S.levels.map(x=>`<button class="btn ${x===l?'':'ghost'}" style="min-height:38px;padding:8px 14px" data-a="cpC" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`+
+(!l?'<div class="card empty">No classes yet.</div>':`<div class="card"><div class="ch" style="align-items:center;flex-wrap:wrap"><div><h2>${esc(l)}</h2><p class="foot" style="font-style:normal;margin:2px 0 0">${cDays(l).map(x=>DAYS[x]+(cInfo(l).times&&cInfo(l).times[x]?' '+esc(cInfo(l).times[x]):'')).join(' · ')||'No class days set'}${teamCoaches(l).length?' · Coaches: '+teamCoaches(l).map(c=>esc(nm(c))).join(', '):''}</p></div>${terms.length>1?`<select id="cpT">${terms.map(t=>`<option ${t===cpTerm?'selected':''}>${esc(t)}</option>`).join('')}</select>`:''}</div>
+<div class="lbl">Session dates</div><div class="weeks">${inT.map(x=>{const ti=termInfo(x.d);const has=plansFor(x.d).some(p=>p.levels.includes(l));return `<button class="wkb ${x.d===cpDate?'open':''}" style="${x.d===cpDate?'background:var(--ink);color:var(--bg)':''}" data-a="cpD" data-d="${x.d}">${ti&&ti.week?'W'+ti.week+' · ':''}${new Date(x.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}<br><span style="font-weight:500;font-size:11px">${has?'✓ Planned':'No plan'}${x.d===TODAY?' · Today':''}</span></button>`}).join('')||'<p class="foot">No sessions — set the class days and term dates first.</p>'}</div></div>
+${cpDate?`<div class="team"><h2>${new Date(cpDate+'T12:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})} ${tLabel(cpDate)}</h2></div>
+<div class="stats"><div class="stat"><b>${ps.length}</b><span>Plan${ps.length===1?'':'s'}</span></div><div class="stat"><b>${mk.length?pres+'/'+as.length:'–'}</b><span>${mk.length?'Attended':'Roll not taken'}</span></div><div class="stat"><b>${ci.length}</b><span>Coaches checked in${ci.length?': '+[...new Set(ci.map(c=>nm(c.coach)))].map(esc).join(', '):''}</span></div></div>
+${ps.map(p=>planCard(p,false)).join('')||`<div class="card empty">No plan for this session yet.<br><br><button class="btn" data-a="newPlanFor" data-v="${esc(l)}" data-d="${cpDate}">${I('plus')} Create a plan for this session</button></div>`}`:''}`)};
+V.tpl=()=>head('Planning Templates','Set up templates coaches can start a lesson plan from. They choose one when they create a plan.')+`<button class="btn full" data-a="editT">${I('plus')} New template</button>`+(S.templates.map(t=>planCard(t)).join('')||'<div class="card empty">No templates yet.</div>');
+V.edu=()=>{const coaches=[...new Set([...S.checkins.map(c=>c.coach),...S.plans.map(p=>p.by),...S.cdone.map(c=>c.u)])];
+return head('Education Videos','Upload training videos for your coaches and see who has completed each one.')+`<button class="btn full" data-a="editC">${I('plus')} Add education video</button>`+
+(S.courses.map(c=>{const done=S.cdone.filter(x=>x.c===c.id).map(x=>x.u);return `<div class="card"><div class="ch"><div><p class="name" style="font-size:20px">${esc(c.t)}</p>${c.desc?`<p style="color:var(--mute);margin:4px 0">${esc(c.desc)}</p>`:''}</div><div class="acts">${c.asset||isUrl(c.url)?`<button data-a="playC" data-id="${c.id}" aria-label="Play">${I('play')}</button>`:''}<button data-a="editC" data-id="${c.id}" aria-label="Edit">${I('edit')}</button><button data-a="delC" data-id="${c.id}" aria-label="Delete">${I('trash')}</button></div></div>
+<div class="lbl">Completed by ${done.length}</div><div class="chips">${coaches.map(u=>`<span class="chip ${done.includes(u)?'p':''}">${esc(nm(u))}${done.includes(u)?' ✓':''}</span>`).join('')||'<span class="foot">No coaches yet</span>'}</div></div>`}).join('')||'<div class="card empty">No education videos yet.</div>')};
+function courseForm(c){c=c||{id:'',t:'',desc:'',asset:'',url:''};
+$('#dlgBody').innerHTML=`<h2>${c.id?'Edit':'Add'} education video</h2><form class="form" id="cf"><label>Title<input name="t" required value="${esc(c.t)}"></label>${videoField(c,'Video')}<label>Description<textarea name="desc">${esc(c.desc)}</textarea></label><div class="bar"><button class="btn" id="cSave">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+$('#cf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...c,id:c.id||uid(),t:f.get('t').trim(),desc:f.get('desc')};$('#cSave').disabled=true;if(!await grabVideo(n)){$('#cSave').disabled=false;return}
+const i=S.courses.findIndex(x=>x.id===n.id);i>=0?S.courses[i]=n:S.courses.push(n);$('#dlg').close();render();toast('Saved')};$('#dlg').showModal()}
+V.docs=()=>head('Planning Documentation','Upload season plans, skill progressions and policies. Coaches see them in their Coach Hub.')+
+`<div class="card form"><label>Title<input id="dT" placeholder="e.g. 2027 season plan"></label><label>Description<input id="dDesc" placeholder="Optional"></label>${assets?`<label>File (PDF, image or video, up to 50 MB)<input type="file" id="dFile" accept=".pdf,image/*,video/*,.csv,.txt,.md"></label>`:''}<label>or a link (Google Drive, Dropbox…)<input id="dUrl" placeholder="https://…"></label><button class="btn" data-a="addDoc" id="docBtn">${I('plus')} Add document</button></div>`+
+(S.docs.map(d=>`<div class="card"><div class="ch"><div><p class="name" style="font-size:20px">${esc(d.t)}</p>${d.desc?`<p style="color:var(--mute);margin:4px 0">${esc(d.desc)}</p>`:''}</div><div class="acts"><button data-a="delDoc" data-id="${d.id}" aria-label="Delete">${I('trash')}</button></div></div>${docLink(d)}</div>`).join('')||'<div class="card empty">No documents yet.</div>');
+V.report=()=>{const rows=S.athletes.map(a=>{let c={P:0,A:0,T:0,L:0};for(const d in S.attendance)if(d>=rFrom&&d<=rTo){for(const k in S.attendance[d])if(k===a.id||k.startsWith(a.id+'~')){const s=(S.attendance[d][k]||{}).s;if(s)c[s]++}}
+const tot=c.P+c.A+c.T+c.L;const nAbs=S.absences.filter(x=>x.athlete===a.id&&x.from>=rFrom&&x.from<=rTo).length;const nInj=S.injuries.filter(x=>x.athlete===a.id&&x.date>=rFrom&&x.date<=rTo).length;
+return {a,c,tot,pct:tot?Math.round((c.P+c.T+c.L)/tot*100):null,m:nAbs,p:nInj}});
+const T2=rows.reduce((s,r)=>{for(const k in r.c)s[k]+=r.c[k];return s},{P:0,A:0,T:0,L:0});const all=T2.P+T2.A+T2.T+T2.L;
+return head('Attendance Report','Totals for the dates you choose. Attendance % counts present, tardy and left early as attended.')+
+`<div class="bar"><label>From <input type="date" id="rFrom" value="${rFrom}"></label><label>To <input type="date" id="rTo" value="${rTo}"></label><button class="btn ghost" data-a="copyRep">${I('copy')} Copy</button></div>
+<div class="stats"><div class="stat"><b>${all?Math.round((T2.P+T2.T+T2.L)/all*100)+'%':'–'}</b><span>Attendance</span></div><div class="stat"><b>${T2.P}</b><span>Present</span></div><div class="stat"><b>${T2.A}</b><span>Absent</span></div><div class="stat"><b>${T2.T}</b><span>Tardy</span></div><div class="stat"><b>${T2.L}</b><span>Left early</span></div></div>
+<div class="card scroll"><table id="rep"><thead><tr><th>Athlete</th><th>Level</th><th class="r">Present</th><th class="r">Absent</th><th class="r">Tardy</th><th class="r">Left early</th><th class="r">Attend %</th><th class="r">Absence notices</th><th class="r">Injuries reported</th></tr></thead><tbody>
+${rows.map(r=>`<tr><td><b>${esc(r.a.name)}</b></td><td>${cls(r.a).map(esc).join(', ')}</td><td class="r">${r.c.P}</td><td class="r">${r.c.A}</td><td class="r">${r.c.T}</td><td class="r">${r.c.L}</td><td class="r ${r.pct!==null&&r.pct<75?'low':''}">${r.pct===null?'–':r.pct+'%'}</td><td class="r">${r.m}</td><td class="r">${r.p}</td></tr>`).join('')}</tbody></table></div>`};
+
+/* ---------- athlete views ---------- */
+const me=()=>S.athletes.find(a=>a.id===prefs.athlete)||(ROLE==='parent'?S.athletes[0]:null);
+const pick=()=>ROLE==='parent'&&S.athletes.length<2?'':`<div class="card bar" style="margin-bottom:18px"><b>${ROLE==='parent'?'Child':'Viewing as'}</b><select id="pickA" style="flex:1"><option value="">${ROLE==='parent'?'Choose…':'Choose an athlete…'}</option>${S.athletes.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${a.id}" ${a.id===prefs.athlete?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`;
+V.aassign=()=>{const a=me();const hw=a?S.homework.filter(h=>cls(a).some(c=>h.levels.includes(c))):[];
+return head('My Assignments','Homework from your coaches. Tick it off when it’s done.')+pick()+(a?hw.map(h=>{const dr=drill(h.drill);return `<div class="card"><label style="display:flex;gap:14px;align-items:flex-start;cursor:pointer"><input type="checkbox" class="cb" data-hw="${h.id}" ${hwDone(h).includes(a.id)?'checked':''} style="width:26px;height:26px;margin-top:4px"><span><b style="font-size:19px">${esc(h.t)}</b><br><span class="meta">Due ${nice(h.due)}</span></span></label>${dr?`<button class="btn ghost" style="margin-top:12px" data-a="playD" data-id="${dr.id}">${I('play')} Watch: ${esc(dr.name)}</button>`:''}${isUrl(h.video)?`<a class="btn ghost" style="margin-top:12px" href="${esc(h.video)}" target="_blank" rel="noopener">${I('play')} Watch video</a>`:''}</div>`}).join('')||'<div class="card empty">No homework right now.</div>':'')};
+V.avids=()=>{const a=me();const hv=S.homework.filter(h=>(!a||cls(a).some(c=>h.levels.includes(c)))&&(drill(h.drill)||isUrl(h.video)));
+return head('Videos','Videos your coaches have sent you.')+pick()+`<div class="grid">${hv.map(h=>{const d=drill(h.drill);return `<div class="card">${d&&d.asset?`<button class="thumb" data-a="playD" data-id="${d.id}"><video src="${esc(vsrc(d))}${vsrc(d)?'#t=0.5':''}" preload="metadata" muted playsinline></video><div class="ov"><span>${I('play')}</span></div></button>`:''}<b style="font-size:18px">${esc(h.t)}</b><p class="meta">${d?esc(d.name):'Video link'}</p>${d&&!d.asset&&isUrl(d.url)?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">${I('play')} Watch</a>`:''}${!d&&isUrl(h.video)?`<a class="btn" href="${esc(h.video)}" target="_blank" rel="noopener">${I('play')} Watch</a>`:''}</div>`}).join('')||'<div class="card empty">No videos yet.</div>'}</div>`};
+V.aprof=()=>{const a=me();if(!a)return head('My Profile','Choose your name to see your classes, skills and reports from your coaches.')+pick();
+const inc=(S.incidents||[]).filter(x=>x.athlete===a.id&&x.status==='approved').sort((x,y)=>(y.date+y.time)<(x.date+x.time)?-1:1);
+const ab=S.absences.filter(x=>x.athlete===a.id&&(x.to||x.from)>=TODAY);const prog=Object.entries(a.progress||{}).filter(([,v])=>+v>=100).map(([k])=>k);
+return head(esc(a.name),'Athlete profile — for athletes and parents.')+pick()+
+`<div class="grid"><div class="card"><h3>Classes</h3>${cls(a).map(l=>`<div class="mini" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(l)}</b><span class="foot" style="font-style:normal">${cDays(l).map(d=>DAYS[d]+(cInfo(l).times&&cInfo(l).times[d]?' '+esc(cInfo(l).times[d]):'')).join(' · ')}</span></div>`).join('')||'<p class="foot">No classes.</p>'}
+${(a.pos||[]).length?`<div class="lbl">Positions</div><div class="chips">${a.pos.map(p=>`<span class="chip">${esc(p)}</span>`).join('')}</div>`:''}</div>
+<div class="card"><h3>Tumble skills</h3><p style="margin:0 0 8px"><b style="font-size:26px">${prog.length}</b> <span class="foot" style="font-style:normal">skills at Competent</span></p>${prog.length?`<div class="chips">${prog.map(k=>`<span class="chip p">${esc(k)}</span>`).join('')}</div>`:''}<div class="bar" style="margin:12px 0 0"><button class="btn ghost" data-t="aprog">See all skills</button></div>
+${ab.length?`<div class="lbl">Upcoming absences</div>${ab.map(x=>`<div class="mini">${nice(x.from)}${x.to?' – '+nice(x.to):''} · ${esc(x.reason)}</div>`).join('')}`:''}</div></div>
+<h2 style="margin:10px 0 10px">Injury reports from coaches</h2>${inc.map(x=>incCard(x,'parent')).join('')||'<div class="card empty">No injury reports.</div>'}`};
+V.ainj=()=>{const a=me();const mine=a?S.injuries.filter(x=>x.athlete===a.id).sort((x,y)=>y.at-x.at):[];
+return head('Injury Report','Hurt yourself at training, school or home? Let your coaches know before your next class so they can adjust what you do.')+pick()+(a?`<div class="card form"><div class="bar" style="margin:0"><label>When did it happen?<input type="date" id="iDate" value="${TODAY}"></label><label style="flex:1">Where does it hurt?<input id="iPart" placeholder="e.g. left wrist, right ankle"></label></div>
+<label>What happened?<textarea id="iWhat" placeholder="How did it happen, and how does it feel now?"></textarea></label>
+<div class="bar" style="margin:0"><label>Can you train?<select id="iTrain"><option>Can train fully</option><option selected>Modified</option><option>Can't train</option></select></label><label>Seen a doctor or physio?<select id="iSeen"><option>No</option><option>Yes</option><option>Booked in</option></select></label></div>
+<button class="btn" data-a="subInj">${I('band')} Send to my coaches</button></div>
+${mine.length?`<div class="card"><h3>My reports</h3>${mine.map(x=>`<div class="mini"><b>${esc(x.part)}</b> — ${nice(x.date)} · ${x.open?'<span class="low">Open</span>':'Recovered'}<br>${esc(x.what)}</div>`).join('')}</div>`:''}`:'')};
+V.aabs=()=>{const a=me();const mine=a?S.absences.filter(x=>x.athlete===a.id&&(x.to||x.from)>=TODAY).sort((x,y)=>x.from<y.from?-1:1):[];
+return head('Let us know you’ll be away','Tell your coaches before class so they can plan stunt groups and the routine without you.')+pick()+(a?`<div class="card form"><div class="bar" style="margin:0"><label>Away on<input type="date" id="bFrom" value="${TODAY}"></label><label>Until <span class="foot" style="font-weight:400">(if more than one day)</span><input type="date" id="bTo"></label><label>Reason<select id="bWhy"><option>Sick</option><option>Injured</option><option>Family</option><option>School event</option><option>Holiday</option><option>Other</option></select></label></div>
+<label>Anything else your coach should know? <span class="foot" style="font-weight:400">(optional)</span><input id="bNote"></label><button class="btn" data-a="subAbs">${I('away')} Notify my coaches</button></div>
+${mine.length?`<div class="card"><h3>Upcoming</h3>${mine.map(x=>`<div class="mini" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${nice(x.from)}${x.to?' – '+nice(x.to):''}</b> · ${esc(x.reason)}${x.note?'<br>'+esc(x.note):''}</span><button data-a="delAbs" data-id="${x.id}">Cancel</button></div>`).join('')}</div>`:''}`:'')};
+V.aprog=()=>{const a=me();const lv=a?SL().filter(l=>cls(a).map(clsLvl).includes(l)||S.skillLevels[l].some(k=>+(a.progress||{})[k]>0)):[];return head('My Tumble Skills','How far along you are with each skill. Assisted → Needs work → Can do → Competent.')+pick()+(a?lv.map(l=>`<div class="card"><h2>${esc(l)}</h2>${S.skillLevels[l].map(e=>{const v=snap(+(a.progress||{})[e]||0);return `<div style="margin:14px 0"><div class="ch"><b>${esc(e)}</b><b style="color:var(--pink)">${v?plab(v):'Not started'}</b></div><div class="prog" style="margin-top:6px"><i style="width:${v}%"></i></div></div>`}).join('')}</div>`).join(''):'')};
+
+/* ---------- settings ---------- */
+function settings(){const adm=isAdmin||!LIVE;$('#dlgBody').innerHTML=`<h2>Settings</h2><div class="form">
+${adm?`<label>Club / app name<input id="setClub" value="${esc(S.club)}"></label>
+${LIVE?'':`<div><b>Coaches</b><div class="chips" style="margin:8px 0">${S.coaches.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div><div class="bar" style="margin:0"><input id="nCo" placeholder="Add coach" style="flex:1"><button class="btn ghost" data-a="addCo">Add</button></div></div>`}
+<div><b>Teams / levels</b> <span class="foot">Tap “Prep” to mark prep teams — they get the Term 1–2 worksheet.</span><div style="margin:8px 0;display:grid;gap:6px">${S.levels.map(l=>`<div class="mini" style="display:flex;justify-content:space-between;align-items:center;margin:0"><b>${esc(l)}</b><span><button data-a="tgPrep" data-v="${esc(l)}" style="${isPrep(l)?'background:var(--pink);color:#fff':''}">${isPrep(l)?'Prep ✓':'Prep'}</button> <button data-a="rmLv" data-v="${esc(l)}" aria-label="Remove ${esc(l)}">Remove</button></span></div>`).join('')}</div><div class="bar" style="margin:0"><input id="nLv" placeholder="e.g. Senior Elite" style="flex:1"><button class="btn ghost" data-a="addLv">Add</button></div></div>
+<div><b>Positions</b><div class="chips" style="margin:8px 0">${S.positions.map(l=>`<span class="chip">${esc(l)} <button data-a="rmPos" data-v="${esc(l)}" aria-label="Remove ${esc(l)}">×</button></span>`).join('')}</div><div class="bar" style="margin:0"><input id="nPos" placeholder="e.g. Third Base" style="flex:1"><button class="btn ghost" data-a="addPos">Add</button></div></div>
+<div><b>Tumble skills by level</b> <span class="foot">tracked on the Progress page</span>${SL().map(L=>`<div class="mini"><b>${esc(L)}</b><div class="chips" style="margin:6px 0">${S.skillLevels[L].map(k=>`<span class="chip p">${esc(k)} <button data-a="rmSk" data-v="${esc(k)}" data-d="${esc(L)}" aria-label="Remove ${esc(k)}">×</button></span>`).join('')}</div></div>`).join('')}
+<div class="bar" style="margin:8px 0 0"><select id="nSkL">${opts(SL(),SL()[0])}</select><input id="nSk" placeholder="New skill, e.g. BHS Step-out" style="flex:1"><button class="btn ghost" data-a="addSk">Add skill</button></div>
+<div class="bar" style="margin:8px 0 0"><input id="nSL" placeholder="New level, e.g. Level 5" style="flex:1"><button class="btn ghost" data-a="addSL">Add level</button></div></div>
+<div><b>Class days &amp; times</b> <span class="foot">used for the roll, calendar and sessions</span><div style="display:grid;gap:6px;margin-top:8px">${S.levels.map(c=>`<div class="mini" style="margin:0"><b>${esc(c)}</b><div class="checks" style="margin-top:6px">${DAYS.map((d,i)=>`<label><input type="checkbox" data-cday="${esc(c)}" value="${i}" ${(cInfo(c).days||[]).includes(i)?'checked':''}>${d}</label>`).join('')}</div></div>`).join('')}</div></div>
+<div><b>Skill level for each class</b><div style="display:grid;gap:6px;margin-top:8px">${S.levels.map(c=>`<label class="mini" style="display:flex;justify-content:space-between;align-items:center;margin:0;font-weight:600">${esc(c)}<select data-csk="${esc(c)}" style="min-height:40px">${opts(SL(),clsLvl(c))}</select></label>`).join('')}</div></div>
+<div><b>Drill categories</b><div class="chips" style="margin:8px 0">${S.events.map(l=>`<span class="chip">${esc(l)} <button data-a="rmEv" data-v="${esc(l)}" style="border:0;background:none;color:inherit;cursor:pointer" aria-label="Remove ${esc(l)}">×</button></span>`).join('')}</div><div class="bar" style="margin:0"><input id="nEv" placeholder="e.g. Baskets" style="flex:1"><button class="btn ghost" data-a="addEv">Add</button></div></div>`
+:`<p>Classes, positions, tumble skills and the club name are set by your admin.</p>`}
+${isAdmin?`<p class="foot" style="font-style:normal">Add coaches, admins and parent logins in Admin → Users &amp; Logins.</p>`:''}<div class="bar" style="margin:0"><button class="btn ghost" data-a="chgPw">Change my password</button><button class="btn ghost" data-a="logout">Log out</button></div>
+${adm&&S.athletes.concat(S.plans,S.drills).some(x=>x.sample)?`<button class="btn ghost" data-a="clearSample">Remove sample data</button>`:''}
+<div class="bar"><button class="btn" data-a="close">Done</button></div></div>`;if(!$('#dlg').open)$('#dlg').showModal()}
+
+/* ---------- Class Manager CSV ---------- */
+function parseCSV(t){const rows=[];let r=[],f='',qq=false;t=t.replace(/^﻿/,'');for(let i=0;i<t.length;i++){const c=t[i];if(qq){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else qq=false}else f+=c}else if(c==='"')qq=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else f+=c}r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows}
+let CM=null;const gs=(h,w)=>h.findIndex(x=>w.some(k=>x.toLowerCase().includes(k)));
+function cmShow(){const h=CM[0];const g={f:gs(h,['student first','first name','firstname']),l:gs(h,['student last','last name','surname','lastname']),n:gs(h,['student name','full name']),c:gs(h,['class','level','group','team','program'])};if(g.n<0&&g.f<0)g.n=gs(h,['name']);
+const sel=(id,v)=>`<select id="${id}"><option value="-1">— none —</option>${h.map((x,i)=>`<option value="${i}" ${i===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+$('#cmMap').innerHTML=`<p><b>${CM.length-1}</b> rows found. Check the columns:</p><div class="grid" style="gap:10px"><label>First name ${sel('cmF',g.f)}</label><label>Last name ${sel('cmL',g.l)}</label><label>Or full name ${sel('cmN',g.n)}</label><label>Level / class ${sel('cmG',g.c)}</label></div><button class="btn" style="margin-top:12px" data-a="cmGo">Import athletes</button>`}
+
+function printHTML(h){$('#printArea').innerHTML=h;try{window.print()}catch(e){}toast('If no print window opened, open this page in its own browser tab to print')}
+function confirmBox(msg,act,id){$('#dlgBody').innerHTML=`<h2>${msg}</h2><div class="bar" style="margin-top:14px"><button class="btn" data-a="${act}" data-id="${id||''}">Yes, delete</button><button class="btn ghost" data-a="close">Cancel</button></div>`;if(!$('#dlg').open)$('#dlg').showModal()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-t],[data-a],[data-m],[data-sc],#gear');if(!b)return;
+if(b.id==='gear')return settings();
+if(b.dataset.m){mode=b.dataset.m;tab=mode==='coach'?'hub':mode==='admin'?'over':'aprof';q='';lvF='All';return render()}
+if(b.dataset.t){tab=b.dataset.t;q='';return render()}
+if(b.dataset.sc){scope=b.dataset.sc;lvF='All';return render()}
+const id=b.dataset.id,v=s=>($(s)?.value||'').trim();let keep=false;
+const A={
+editA(){athForm(S.athletes.find(x=>x.id===id));keep=true},
+delA(){confirmBox('Remove '+esc(S.athletes.find(x=>x.id===id).name)+'?','doDelA',id);keep=true},
+doDelA(){S.athletes=S.athletes.filter(x=>x.id!==id);$('#dlg').close()},
+close(){$('#dlg').close();keep=true},
+att(){const m=S.attendance[day]=S.attendance[day]||{};const k=b.dataset.k;const key=id+'~'+b.dataset.c;const cur=m[key]||m[id];delete m[id];if(cur&&cur.s===k)delete m[key];else m[key]={s:k,t:(k==='T'||k==='L')?new Date().toTimeString().slice(0,5):''}},
+allP(){const m=S.attendance[day]=S.attendance[day]||{};const l=b.dataset.v;S.athletes.filter(a=>inC(a,l)&&(showAll||schedIn(a,l,day))).forEach(a=>{if(!marked(day,a.id,l))m[a.id+'~'+l]={s:'P'}});toast(b.dataset.v+': everyone unmarked is now present')},
+copyRep(){navigator.clipboard.writeText($('#rep').innerText).then(()=>toast('Report copied'),()=>toast('Copy was blocked'));keep=true},
+copyHours(){navigator.clipboard.writeText($('#hrs').innerText).then(()=>toast('Hours copied'),()=>toast('Copy was blocked'));keep=true},
+addH(){const lv=$$('input[name=hL]:checked').map(x=>x.value);let vu=v('#hV');if(vu&&!isUrl(vu))vu='';if(!v('#hT')||!lv.length){toast('Add a task and pick at least one level');keep=true;return}S.homework.unshift({id:uid(),levels:lv,t:v('#hT'),due:v('#hD'),video:vu,drill:v('#hDr')});toast('Assignment sent')},
+delH(){S.homework=S.homework.filter(x=>x.id!==id)},
+editP(){planForm(S.plans.find(x=>x.id===id));keep=true},
+editT(){planForm(S.templates.find(x=>x.id===id),true);keep=true},
+addSt(){$('#stl').insertAdjacentHTML('beforeend',stRow({a:'',m:10,desc:''}));keep=true},
+rmRow(){b.closest('.sr').remove();keep=true},
+rmDr(){const r=holder(b);r.dataset.drills=JSON.stringify(JSON.parse(r.dataset.drills||'[]').filter(x=>x!==b.dataset.v));r.querySelector(':scope > .rdr').innerHTML=edChips(JSON.parse(r.dataset.drills))+drillPick();keep=true},
+goRollD(){$('#dlg').close();tab='attendance';day=b.dataset.d;lvF='All'},
+goRoll(){tab='attendance';lvF=b.dataset.v;day=TODAY;showAll=false},
+goPlans(){if($('#dlg').open)$('#dlg').close();tab='plans';lvF=b.dataset.v},
+goProg(){tab='progress';lvF=b.dataset.v},
+newPlanFor(){const d=b.dataset.d||'';planForm({id:'',title:'',event:'Full practice',levels:[b.dataset.v],day:d?dow(d):dow(TODAY),repeat:!d,date:d,start:'',rows:[{a:'',m:10,desc:''}],notes:''});keep=true},
+rmAsg(){const se=S.seasons.find(x=>x.id===id);const l=b.dataset.v;se.assign=se.assign||{};se.assign[l]=(se.assign[l]||[]).filter(c=>c!==b.dataset.d)},
+cpC(){cpCls=b.dataset.v;cpDate='';cpTerm=''},
+cpD(){cpDate=b.dataset.d},
+pLvl(){progLvl[b.dataset.v]=b.dataset.d},
+rmFromCls(){const a=S.athletes.find(x=>x.id===id);const l=b.dataset.c;$('#dlgBody').innerHTML=`<h2>Remove ${esc(a.name)} from ${esc(l)}?</h2><p class="sub">They’ll come off this class roster and your admin gets a follow-up. ${cls(a).length>1?`They stay in their other classes (${cls(a).filter(c=>c!==l).map(esc).join(', ')}).`:'This is their only class.'}</p>
+<div class="form"><label>Reason<select id="rmR"><option>Stopped attending</option><option>Left the club</option><option>Moved to another class</option><option>Long-term injury</option><option>Behaviour / safety concern</option><option>Enrolled by mistake</option><option>Other</option></select></label><label>Note for admin <span class="foot" style="font-weight:400">(optional)</span><textarea id="rmN" style="min-height:70px" placeholder="e.g. Hasn’t been for 3 weeks, mum mentioned netball clash"></textarea></label>
+<div class="bar"><button class="btn" data-a="doRmCls" data-id="${a.id}" data-c="${esc(l)}">Remove &amp; notify admin</button><button class="btn ghost" data-a="close">Cancel</button></div></div>`;$('#dlg').showModal();keep=true},
+doRmCls(){const a=S.athletes.find(x=>x.id===id);const l=b.dataset.c;a.classes=cls(a).filter(c=>c!==l);a.level=a.classes[0]||'';const m=S.attendance[day];if(m){delete m[id+'~'+l]}
+S.removals.push({id:uid(),athlete:id,cls:l,reason:v('#rmR'),note:v('#rmN'),by:ME(),at:Date.now(),status:'pending'});$('#dlg').close();toast(a.name+' removed — admin notified')},
+rmDone(){const x=S.removals.find(r=>r.id===id);$('#dlgBody').innerHTML=`<h2>Mark as followed up</h2><label class="form">What happened? <span class="foot" style="font-weight:400">(optional)</span><input id="rmRes" placeholder="e.g. Withdrawn in Class Manager, refund sorted"></label><div class="bar" style="margin-top:14px"><button class="btn" data-a="doRmDone" data-id="${id}">Done</button><button class="btn ghost" data-a="close">Cancel</button></div>`;$('#dlg').showModal();keep=true},
+doRmDone(){const x=S.removals.find(r=>r.id===id);x.status='done';x.resolveNote=v('#rmRes');x.doneBy=ME();x.doneAt=Date.now();$('#dlg').close();toast('Marked as followed up')},
+rmUndo(){const x=S.removals.find(r=>r.id===id);const a=S.athletes.find(y=>y.id===x.athlete);if(a){a.classes=[...new Set([...cls(a),x.cls])];a.level=a.classes[0]}x.status='undone';x.doneBy=ME();x.doneAt=Date.now();toast('Put back in '+x.cls)},
+newInc(){incForm(null,id||'');keep=true},
+incEdit(){incForm(S.incidents.find(x=>x.id===id));keep=true},
+incApprove(){const x=S.incidents.find(y=>y.id===id);$('#dlgBody').innerHTML=`<h2>Approve &amp; share with parents?</h2><p class="sub">${esc(aName(x.athlete))}’s family will see this report on the athlete profile.</p><label class="form">Message to parents <span class="foot" style="font-weight:400">(optional)</span><textarea id="incPN" style="min-height:80px" placeholder="e.g. Please keep an eye on the wrist over the next few days and let us know if it swells.">${esc(x.parentNote||'')}</textarea></label><div class="bar" style="margin-top:14px"><button class="btn" data-a="doIncApprove" data-id="${id}">${I('check')} Approve &amp; share</button><button class="btn ghost" data-a="close">Cancel</button></div>`;$('#dlg').showModal();keep=true},
+doIncApprove(){const x=S.incidents.find(y=>y.id===id);x.parentNote=$('#incPN').value.trim();x.status='approved';x.approvedBy=ME();x.approvedAt=Date.now();$('#dlg').close();toast('Approved — parents can now see it')},
+incReturn(){$('#dlgBody').innerHTML=`<h2>Return to coach</h2><label class="form">What needs changing?<textarea id="incAN" style="min-height:80px" placeholder="e.g. Please add the time the parent was called"></textarea></label><div class="bar" style="margin-top:14px"><button class="btn" data-a="doIncReturn" data-id="${id}">Return to coach</button><button class="btn ghost" data-a="close">Cancel</button></div>`;$('#dlg').showModal();keep=true},
+doIncReturn(){const x=S.incidents.find(y=>y.id===id);x.status='returned';x.adminNote=$('#incAN').value.trim();$('#dlg').close();toast('Returned to coach')},
+incPrint(){printHTML(`<div class="sheet"><h2>${esc(S.club)} — Injury report</h2>${incCard(S.incidents.find(x=>x.id===id),'parent').replace(/<div class="bar"[\s\S]*?<\/div><\/div><\/div>$/,'</div></div>')}</div>`);keep=true},
+repA(){reportForm(id||'');keep=true},
+doRep(){if(!v('#rpN')){toast('Add some details for admin');keep=true;return}S.removals.push({id:uid(),kind:'report',category:v('#rpC'),athlete:v('#rpA'),cls:v('#rpL'),note:v('#rpN'),urgent:$('#rpU').checked,by:ME(),at:Date.now(),status:'pending'});$('#dlg').close();toast('Sent to admin')},
+fuF(){fuFilter=b.dataset.v},
+logout(){keep=true;if($('#dlg').open)$('#dlg').close();sb.auth.signOut()},
+chgPw(){keep=true;if($('#dlg').open)$('#dlg').close();pwScreen(false)},
+uNew(){userForm(null);keep=true},
+uEdit(){userForm(PROFILES.find(p=>p.id===id));keep=true},
+uR(){uRole=b.dataset.v},
+uReset(){const p=PROFILES.find(x=>x.id===id);const pw=genPw();$('#dlgBody').innerHTML=`<h2>Reset ${esc(p.display_name)}’s password?</h2><p class="sub">They’ll log in with this temporary password, then choose a new one.</p><label class="form">New temporary password<input id="rpPw" value="${pw}" minlength="8"></label><p class="err" id="rpErr"></p><div class="bar" style="margin-top:12px"><button class="btn" data-a="doReset2" data-id="${id}">Reset password</button><button class="btn ghost" data-a="close">Cancel</button></div>`;$('#dlg').showModal();keep=true},
+async doReset2(){keep=true;const p=PROFILES.find(x=>x.id===id);const pw=$('#rpPw').value;try{await callAdmin({action:'reset_password',id,password:pw});await loadProfiles();credCard(p.display_name,p.username,pw)}catch(e){$('#rpErr').textContent=e.message}},
+async uActive(){keep=true;const p=PROFILES.find(x=>x.id===id);try{await callAdmin({action:'set_active',id,active:!p.active});await loadProfiles();$('#dlg').close();render();toast(p.active?'Login switched off':'Login switched back on')}catch(e){toast(e.message)}},
+uDel(){const p=PROFILES.find(x=>x.id===id);confirmBox('Delete '+esc(p.display_name)+'’s login? This can’t be undone.','doUDel',id);keep=true},
+async doUDel(){keep=true;try{await callAdmin({action:'delete',id});await loadProfiles();$('#dlg').close();render();toast('Login deleted')}catch(e){toast(e.message)}},
+pickYr(){seasonSel=id},
+addYr(){const y=+v('#nYear')||((S.seasons||[]).length?Math.max(...S.seasons.map(x=>x.year))+1:+TODAY.slice(0,4)+1);if(S.seasons.some(x=>x.year===y)){seasonSel='y'+y;return}const prev=S.seasons.slice().sort((a,b)=>b.year-a.year)[0];S.seasons.push({id:'y'+y,year:y,terms:NZ_TERMS[y]?nzTerms(y):[1,2,3,4].map(n=>({n,name:'Term '+n,start:'',end:'',closed:[]})),dates:[],assign:prev&&prev.assign?JSON.parse(JSON.stringify(prev.assign)):{}});seasonSel='y'+y;toast(NZ_TERMS[y]?y+' added with NZ school terms':y+' added — now set your term dates')},
+nzFill(){const se=S.seasons.find(x=>x.id===id);const t=nzTerms(se.year);if(!t.length){toast('NZ term dates for '+se.year+' aren’t loaded yet');keep=true;return}se.terms=t.map((x,i)=>({...x,name:(se.terms[i]||{}).name||x.name,closed:(se.terms[i]||{}).closed||[]}));toast('Terms set to the NZ school terms')},
+tgSe(){const se=S.seasons.find(x=>x.id===id);se[b.dataset.v]=!se[b.dataset.v]},
+calM(){const n=+b.dataset.n;calMonth=n?addMonth(calMonth,n):TODAY.slice(0,7)+'-01'},
+calDay(){dayDetail(b.dataset.d);keep=true},
+addTerm(){const se=S.seasons.find(x=>x.id===id);se.terms.push({n:se.terms.length+1,name:'Term '+(se.terms.length+1),start:'',end:'',closed:[]})},
+rmTerm(){const se=S.seasons.find(x=>x.id===id);se.terms.splice(+b.dataset.v,1);se.terms.forEach((t,i)=>t.n=i+1)},
+tgWeek(){const t=S.seasons.find(x=>x.id===id).terms[+b.dataset.v];const m=b.dataset.d;t.closed=(t.closed||[]).includes(m)?t.closed.filter(x=>x!==m):[...(t.closed||[]),m]},
+addKD(){if(!v('#kD')||!v('#kN')){toast('Add a date and what’s on');keep=true;return}const se=S.seasons.find(x=>x.id===id);se.dates=se.dates||[];se.dates.push({id:uid(),date:v('#kD'),to:v('#kTo')>v('#kD')?v('#kTo'):'',type:v('#kT'),title:v('#kN')});toast('Key date added')},
+rmKD(){const se=S.seasons.find(x=>x.id===id);se.dates=se.dates.filter(x=>x.id!==b.dataset.v)},
+addRot(){b.closest('.rots').querySelector('.rl').insertAdjacentHTML('beforeend',rotRow({n:'',drills:[]}));keep=true},
+rmRot(){b.closest('.rot').remove();keep=true},
+prepWS(){prepForm();keep=true},
+resInj(){const x=S.injuries.find(i=>i.id===id);if(x){x.open=false;x.closed=TODAY}toast('Marked recovered')},
+subInj(){const a=me();if(!a){keep=true;return}if(!v('#iPart')||!v('#iWhat')){toast('Tell us where it hurts and what happened');keep=true;return}S.injuries.push({id:uid(),athlete:a.id,date:v('#iDate')||TODAY,part:v('#iPart'),what:v('#iWhat'),train:v('#iTrain'),seen:v('#iSeen'),open:true,at:Date.now()});toast('Injury report sent to your coaches')},
+subAbs(){const a=me();if(!a){keep=true;return}const f=v('#bFrom');if(!f){toast('Pick the date you’ll be away');keep=true;return}let t=v('#bTo');if(t&&t<f)t=f;S.absences.push({id:uid(),athlete:a.id,from:f,to:t&&t!==f?t:'',reason:v('#bWhy'),note:v('#bNote'),at:Date.now()});toast('Your coaches have been told')},
+delAbs(){S.absences=S.absences.filter(x=>x.id!==id);toast('Absence notice cancelled')},
+tgPrep(){const l=b.dataset.v;S.prep=isPrep(l)?S.prep.filter(x=>x!==l):[...(S.prep||[]),l];settings();keep=true;save()},
+addSk(){const L=v('#nSkL');if(v('#nSk')&&L&&!S.skillLevels[L].includes(v('#nSk')))S.skillLevels[L].push(v('#nSk'));settings();keep=true;save()},
+addSL(){if(v('#nSL')&&!S.skillLevels[v('#nSL')])S.skillLevels[v('#nSL')]=[];settings();keep=true;save()},
+rmSk(){const L=b.dataset.d;S.skillLevels[L]=S.skillLevels[L].filter(x=>x!==b.dataset.v);if(!S.skillLevels[L].length&&SL().length>1){delete S.skillLevels[L]}settings();keep=true;save()},
+addPos(){if(v('#nPos')&&!S.positions.includes(v('#nPos')))S.positions.push(v('#nPos'));settings();keep=true;save()},
+rmPos(){S.positions=S.positions.filter(x=>x!==b.dataset.v);settings();keep=true;save()},
+delP(){confirmBox('Delete “'+esc(S.plans.find(x=>x.id===id).title)+'”?','doDelP',id);keep=true},
+doDelP(){S.plans=S.plans.filter(x=>x.id!==id);$('#dlg').close()},
+delT(){confirmBox('Delete this template?','doDelT',id);keep=true},
+doDelT(){S.templates=S.templates.filter(x=>x.id!==id);$('#dlg').close()},
+printP(){const p=S.plans.find(x=>x.id===id)||S.templates.find(x=>x.id===id);printHTML(`<div class="sheet"><h2>${esc(p.title)}</h2><p>${p.levels?p.levels.map(esc).join(', ')+' · ':''}${p.date?nice(p.date):''}</p>${p.kpi?`<p><b>KPI:</b> ${esc(p.kpi)}</p>`:''}${p.learn?`<p><b>Today we are learning to:</b> ${esc(p.learn)}</p>`:''}${planTable(p,true)}<p><i>${esc(p.notes||'')}</i></p>${p.prep?`<p><b>Assessment quick notes:</b> ${esc(p.assess||'')}</p><p><b>Athlete of the day:</b> ${esc(p.aotd?aName(p.aotd):'________________')}</p>`:''}</div>`);keep=true},
+copyP(){const p=S.plans.find(x=>x.id===id);$('#dlgBody').innerHTML=`<h2>Copy “${esc(p.title)}”</h2><p class="sub">A one-off copy is made for the date you pick, so you can tweak it without changing the weekly plan.</p><input type="date" id="cpD" value="${addD(TODAY,1)}"><div class="bar" style="margin-top:14px"><button class="btn" data-a="doCopy" data-id="${id}">Copy to this day</button><button class="btn ghost" data-a="close">Cancel</button></div>`;$('#dlg').showModal();keep=true},
+doCopy(){const p=S.plans.find(x=>x.id===id),d=v('#cpD');if(!d){keep=true;return}S.plans.push({...JSON.parse(JSON.stringify(p)),id:uid(),by:ME(),date:d,day:dow(d),repeat:false});$('#dlg').close();toast('Copied to '+nice(d))},
+editD(){drillForm(S.drills.find(x=>x.id===id));keep=true},
+delD(){confirmBox('Delete this drill? Stations linked to it keep their name but lose the video.','doDelD',id);keep=true},
+doDelD(){const d=S.drills.find(x=>x.id===id);S.drills=S.drills.filter(x=>x.id!==id);if(d&&d.asset&&assets)assets.delete(d.asset).catch(()=>{});$('#dlg').close()},
+playD(){const d=drill(id);if(d)playVideo(d,d.name);keep=true},
+playC(){const c=S.courses.find(x=>x.id===id);if(c)playVideo(c,c.t);keep=true},
+editC(){courseForm(S.courses.find(x=>x.id===id));keep=true},
+delC(){confirmBox('Delete this education video?','doDelC',id);keep=true},
+doDelC(){const c=S.courses.find(x=>x.id===id);S.courses=S.courses.filter(x=>x.id!==id);S.cdone=S.cdone.filter(x=>x.c!==id);if(c&&c.asset&&assets)assets.delete(c.asset).catch(()=>{});$('#dlg').close()},
+async addDoc(){keep=true;if(!v('#dT'))return toast('Give the document a title');const n={id:uid(),t:v('#dT'),desc:v('#dDesc'),url:isUrl(v('#dUrl'))?v('#dUrl'):'',asset:'',by:ME()};const f=$('#dFile')?.files?.[0];
+if(f){if(f.size>50*1024*1024)return toast('That file is over 50 MB — use a link instead');$('#docBtn').disabled=true;try{toast('Uploading…');n.asset=(await assets.upload(f)).id}catch(err){$('#docBtn').disabled=false;return toast('Upload failed — try a link instead')}}
+if(!n.asset&&!n.url)return toast('Choose a file or paste a link');S.docs.push(n);render();toast('Document added')},
+delDoc(){confirmBox('Delete this document?','doDelDoc',id);keep=true},
+doDelDoc(){const d=S.docs.find(x=>x.id===id);S.docs=S.docs.filter(x=>x.id!==id);if(d&&d.asset&&assets)assets.delete(d.asset).catch(()=>{});$('#dlg').close()},
+run(){T.plan=id;T.i=0;T.run=false;clearInterval(T.h);ld();tab='timer'},
+tgo(){if(!T.plan){toast('Pick a plan first');keep=true;return}T.run=!T.run;clearInterval(T.h);if(T.run){if(T.left<=0)ld();beep();T.h=setInterval(tick,1000)}wake(T.run)},
+tnext(){const p=S.plans.find(x=>x.id===T.plan);if(p&&T.i<rowsOf(p).length-1){T.i++;ld()}},
+tprev(){if(T.i>0){T.i--;ld()}},
+treset(){T.run=false;clearInterval(T.h);T.i=0;ld();wake(false)},
+wk(){const n=+b.dataset.n;wkStart=n?addD(wkStart,n):monday(TODAY)},
+saveN(){const t=$('#nTxt').value;if(t.trim())S.notes[day]={t,by:ME()};else delete S.notes[day];toast('Note saved')},
+openN(){day=b.dataset.d},
+printSub(){printHTML(subHTML(day));keep=true},
+copySub(){navigator.clipboard.writeText($('#subSheet').innerText).then(()=>toast('Sheet copied'),()=>toast('Copy was blocked'));keep=true},
+check(){const last=myLast();const t=last&&last.type==='in'?'out':'in';const c=t==='in'?(v('#ciCls')||'Admin'):(last.cls||'');S.checkins.push({id:uid(),coach:ME(),type:t,cls:c,at:Date.now()});toast(t==='in'?'Checked in — '+c:'Checked out')},
+addS(){if(!v('#sT')){toast('Add a time');keep=true;return}S.shifts.push({id:uid(),date:v('#sD'),time:v('#sT'),group:v('#sG'),coach:ME(),status:'open',by:''});toast('Shift posted')},
+takeS(){const s=S.shifts.find(x=>x.id===id);s.status='covered';s.by=ME();toast('Thanks for covering!')},
+delS(){S.shifts=S.shifts.filter(x=>x.id!==id)},
+addCo(){if(v('#nCo'))S.coaches.push(v('#nCo'));settings();keep=true;save()},
+addLv(){if(v('#nLv')&&!S.levels.includes(v('#nLv')))S.levels.push(v('#nLv'));settings();keep=true;save()},
+rmLv(){S.levels=S.levels.filter(x=>x!==b.dataset.v);settings();keep=true;save()},
+addEv(){if(v('#nEv')&&!S.events.includes(v('#nEv')))S.events.push(v('#nEv'));settings();keep=true;save()},
+rmEv(){S.events=S.events.filter(x=>x!==b.dataset.v);settings();keep=true;save()},
+clearSample(){confirmBox('Remove all sample athletes, plans, drills and examples?','doClear');keep=true},
+doClear(){for(const k in SPEC)if(SPEC[k]==='arr')S[k]=S[k].filter(x=>!x.sample);const ids=new Set(S.athletes.map(a=>a.id));for(const d in S.attendance)for(const a in S.attendance[d])if(!ids.has(a))delete S.attendance[d][a];$('#dlg').close();toast('Sample data removed')},
+cmGo(){const ix=k=>+$(k).value,F=ix('#cmF'),L=ix('#cmL'),N=ix('#cmN'),G=ix('#cmG');let n=0,u=0;CM.slice(1).forEach(r=>{const name=(N>=0&&r[N]?r[N]:[F>=0?r[F]:'',L>=0?r[L]:''].join(' ')).trim().replace(/\s+/g,' ');if(!name)return;const lv=(G>=0&&r[G]||'').trim()||'Unassigned';if(!S.levels.includes(lv))S.levels.push(lv);
+const ex=S.athletes.find(a=>a.name.toLowerCase()===name.toLowerCase());if(ex){ex.classes=[...new Set([...cls(ex),lv])];ex.level=ex.classes[0];u++}else{S.athletes.push({id:uid(),name,level:lv,classes:[lv],days:[],pos:[],progress:{}});n++}});CM=null;toast(`Imported ${n} new, updated ${u}`)}};
+const fn=A[b.dataset.a];if(fn){await fn();if(!keep)render()}});
+
+document.addEventListener('input',e=>{if(e.target.id==='uQ'){uQ=e.target.value;const p=e.target.selectionStart;render();const n=$('#uQ');n.focus();n.setSelectionRange(p,p);return}if(e.target.id==='q'){q=e.target.value;const p=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cday){const c=t.dataset.cday;const ci={...cInfo(c)};const ds=new Set(ci.days||[]);t.checked?ds.add(+t.value):ds.delete(+t.value);ci.days=[...ds].sort();S.classInfo={...(S.classInfo||{}),[c]:ci};save();return}
+if(t.dataset.csk){S.classSkill={...(S.classSkill||{}),[t.dataset.csk]:t.value};save();return}if(t.closest('dialog')&&!['setClub'].includes(t.id))return;
+if(t.id==='cmFile'){const f=t.files[0];if(f)f.text().then(x=>{const r=parseCSV(x);if(r.length<2)return toast('No rows found in that file');CM=r;cmShow()});return}
+if(t.id==='setClub'){S.club=t.value||'ALPHA CHEER';save();$('#logo').textContent=S.club;return}
+if(t.id==='setMe'){prefs.me=t.value;savePrefs()}
+else if(['cmF','cmL','cmN','cmG','hT','hD','hV','hDr','sD','sT','sG','nTxt','dT','dDesc','dUrl','dFile','q','iDate','iPart','iWhat','iTrain','iSeen','bFrom','bTo','bWhy','bNote','nYear','kD','kTo','kT','kN','rmR','rmN','rmRes','rpC','rpA','rpL','rpN','rpU','incPN','incAN'].includes(t.id)||t.name==='hL')return;
+else if(t.id==='cpT'){cpTerm=t.value;cpDate=''}
+else if(t.id==='lvF')lvF=t.value;else if(t.id==='coachF')coachF=t.value;else if(t.id==='day')day=t.value||TODAY;else if(t.id==='showAll')showAll=t.checked;else if(t.id==='rFrom')rFrom=t.value;else if(t.id==='rTo')rTo=t.value;
+else if(t.id==='tPlan'){T.plan=t.value;T.i=0;T.run=false;clearInterval(T.h);ld()}else if(t.id==='fW')S.focus.week=t.value;else if(t.id==='fM')S.focus.month=t.value;else if(t.id==='pickA'){prefs.athlete=t.value;savePrefs()}
+else if(t.dataset.tm){const m=S.attendance[day]||{};const r=m[t.dataset.tm]||m[t.dataset.tm.split('~')[0]];if(r)r.t=t.value}
+else if(t.dataset.wl){const a=S.athletes.find(x=>x.id===t.dataset.wl);a.wellness=a.wellness||[];let w=wk(a);if(!w){w={week:monday(TODAY)};a.wellness.push(w)}if(t.value)w[t.dataset.k]=+t.value;else delete w[t.dataset.k]}
+else if(t.dataset.asg){const se=S.seasons.find(x=>x.id===t.dataset.sy2);if(se&&t.value){se.assign=se.assign||{};se.assign[t.dataset.asg]=[...new Set([...(se.assign[t.dataset.asg]||[]),t.value])]}}
+else if(t.dataset.sy){const se=S.seasons.find(x=>x.id===t.dataset.sy);const tm=se&&se.terms[+t.dataset.st];if(tm)tm[t.dataset.sk]=t.value}
+else if(t.dataset.pf){const p=S.plans.find(x=>x.id===t.dataset.id);if(p)p[t.dataset.pf]=t.value;if(t.dataset.pf==='assess'){save();return}}
+else if(t.dataset.pg){const a=S.athletes.find(x=>x.id===t.dataset.pg);a.progress={...(a.progress||{}),[t.dataset.e]:Math.max(0,Math.min(100,+t.value||0))}}
+else if(t.dataset.cr){if(t.checked){if(!doneBy(t.dataset.cr,ME()))S.cdone.push({id:(t.dataset.cr+'~'+ME()).replace(/[^A-Za-z0-9_.~:@+-]/g,'_').slice(0,190),c:t.dataset.cr,u:ME()})}else S.cdone=S.cdone.filter(x=>!(x.c===t.dataset.cr&&x.u===ME()))}
+else if(t.dataset.hw){const a=me();if(!a)return;const k=t.dataset.hw+'~'+a.id;S.hwdone=S.hwdone.filter(x=>x.id!==k);if(t.checked)S.hwdone.push({id:k,hw:t.dataset.hw,athlete:a.id})}
+else return;render()});
+
+/* ---------- Users & Logins (admin) ---------- */
+let uQ='',uRole='All';
+const genPw=()=>{const w=['Gold','Flip','Jump','Star','Cheer','Bright','Tumble','Spark','Shine','Glow'];const n=()=>Math.floor(Math.random()*90+10);return w[Math.floor(Math.random()*w.length)]+w[Math.floor(Math.random()*w.length)].toLowerCase()+n()+n()};
+const slug=t=>(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,32);
+async function callAdmin(body){if(!sb)throw new Error('Not connected');const {data,error}=await sb.functions.invoke('admin-users',{body});if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
+async function loadProfiles(){if(!sb)return;const {data}=await sb.from('profiles').select('*').order('display_name');PROFILES=data||[];names={};PROFILES.forEach(p=>names[p.id]=p.display_name)}
+V.users=()=>{const list=PROFILES.filter(p=>(uRole==='All'||p.role===uRole.toLowerCase().replace(/s$/,''))&&(p.display_name+' '+p.username).toLowerCase().includes(uQ.toLowerCase()));
+const kids=p=>(p.athlete_ids||[]).map(id=>aName(id)).join(', ');
+return head('Users &amp; Logins','Create logins for coaches, admins and parents. Everyone signs in with a username and password; new logins must choose their own password the first time.')+
+`<div class="bar"><button class="btn" data-a="uNew">${I('plus')} New login</button><div class="search">${I('search')}<input id="uQ" placeholder="Search people" value="${esc(uQ)}"></div><div class="seg">${['All','Admins','Coaches','Parents'].map(k=>`<button data-a="uR" data-v="${k}" class="${uRole===k?'on':''}">${k}</button>`).join('')}</div></div>
+<div class="card scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Children</th><th>Status</th><th></th></tr></thead><tbody>${list.map(p=>`<tr><td><b>${esc(p.display_name)}</b>${p.id===myId?' <span class="foot">(you)</span>':''}</td><td><code>${esc(p.username)}</code></td><td>${esc(p.role[0].toUpperCase()+p.role.slice(1))}</td><td style="font-size:13px">${p.role==='parent'?esc(kids(p))||'<span class="low">None linked</span>':'—'}</td>
+<td>${p.active?(p.must_change?'<span class="chip p">Waiting for first login</span>':'<span class="chip" style="background:var(--okbg);color:var(--ok)">Active</span>'):'<span class="chip">Switched off</span>'}</td>
+<td style="white-space:nowrap"><button class="btn ghost" style="min-height:34px;padding:6px 10px" data-a="uEdit" data-id="${p.id}">Edit</button> <button class="btn ghost" style="min-height:34px;padding:6px 10px" data-a="uReset" data-id="${p.id}">Reset password</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No logins yet.</td></tr>'}</tbody></table></div>
+<p class="foot" style="font-style:normal">Parents only see their linked children: profile, classes, skills, approved injury reports, homework and videos. Coaches see everything except admin pages.</p>`};
+function kidPicker(sel){return `<div><b>Children</b> <span class="foot">(tick each child this parent can see)</span><input id="kidQ" placeholder="Search athletes" style="width:100%;margin:8px 0"><div class="checks" id="kidList" style="max-height:220px;overflow:auto">${S.athletes.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<label data-n="${esc(a.name.toLowerCase())}"><input type="checkbox" name="kid" value="${a.id}" ${sel.includes(a.id)?'checked':''}>${esc(a.name)}</label>`).join('')}</div></div>`}
+function wireKids(){const q=$('#kidQ');if(q)q.oninput=()=>$$('#kidList label').forEach(l=>l.hidden=!l.dataset.n.includes(q.value.toLowerCase()))}
+function userForm(p){const isNew=!p;p=p||{display_name:'',username:'',role:'coach',athlete_ids:[]};const pw=genPw();
+$('#dlgBody').innerHTML=`<h2>${isNew?'New login':'Edit '+esc(p.display_name)}</h2><form class="form" id="uf">
+<label>Name<input name="display_name" required value="${esc(p.display_name)}" placeholder="e.g. Ana Smith, or the Brown family"></label>
+${isNew?`<label>Username<input name="username" required value="" placeholder="e.g. ana.smith" autocapitalize="off" autocomplete="off"></label>`:`<p class="foot" style="font-style:normal;margin:0">Username: <code>${esc(p.username)}</code></p>`}
+<label>Role<select name="role">${[['coach','Coach'],['admin','Admin'],['parent','Parent']].map(([k,l])=>`<option value="${k}" ${p.role===k?'selected':''}>${l}</option>`).join('')}</select></label>
+<div id="kidBox" ${p.role==='parent'?'':'hidden'}>${kidPicker(p.athlete_ids||[])}</div>
+${isNew?`<label>Temporary password<input name="password" required minlength="8" value="${pw}"></label><p class="foot" style="font-style:normal;margin:-6px 0 0">They’ll be asked to choose their own password the first time they log in.</p>`:''}
+<p class="err" id="uErr"></p>
+<div class="bar">${isNew?'<button class="btn" id="uGo">Create login</button>':'<button class="btn" id="uGo">Save</button>'}<button type="button" class="btn ghost" data-a="close">Cancel</button>${!isNew&&p.id!==myId?`<button type="button" class="btn ghost" data-a="uActive" data-id="${p.id}">${p.active?'Switch off login':'Switch login back on'}</button><button type="button" class="btn ghost" data-a="uDel" data-id="${p.id}" style="color:#b42318">Delete</button>`:''}</div></form>`;
+const f=$('#uf');const nmI=f.querySelector('[name=display_name]'),unI=f.querySelector('[name=username]');let touched=false;
+if(unI){unI.oninput=()=>touched=true;nmI.oninput=()=>{if(!touched)unI.value=slug(nmI.value)}}
+f.querySelector('[name=role]').onchange=e=>{$('#kidBox').hidden=e.target.value!=='parent'};wireKids();
+f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f);const role=fd.get('role');const kidsSel=role==='parent'?fd.getAll('kid'):[];$('#uGo').disabled=true;$('#uErr').textContent='';
+try{if(isNew){const r=await callAdmin({action:'create',display_name:fd.get('display_name'),username:fd.get('username'),role,athlete_ids:kidsSel,password:fd.get('password')});await loadProfiles();credCard(fd.get('display_name'),r.username,fd.get('password'))}
+else{const {error}=await sb.from('profiles').update({display_name:fd.get('display_name'),role,athlete_ids:kidsSel}).eq('id',p.id);if(error)throw error;await loadProfiles();$('#dlg').close();render();toast('Saved')}}
+catch(err){$('#uErr').textContent=err.message||'Something went wrong';$('#uGo').disabled=false}};if(!$('#dlg').open)$('#dlg').showModal()}
+function credCard(name,username,pw){const site=location.origin+location.pathname;const txt=`Hi ${name}, here’s your Alpha Coach HQ login:\n${site}\nUsername: ${username}\nTemporary password: ${pw}\nYou’ll choose your own password when you first log in.`;
+$('#dlgBody').innerHTML=`<h2>Login created</h2><p class="sub">Send these to ${esc(name)}. This is the only time the temporary password is shown.</p><div class="cred">${esc(site)}<br>Username: <b>${esc(username)}</b><br>Temporary password: <b>${esc(pw)}</b></div>
+<div class="bar" style="margin-top:14px"><button class="btn" id="cpCred">${I('copy')} Copy message</button><button class="btn ghost" data-a="close">Done</button></div>`;
+$('#cpCred').onclick=()=>navigator.clipboard.writeText(txt).then(()=>toast('Copied — paste it into a text or email'),()=>toast('Copy was blocked'));render();if(!$('#dlg').open)$('#dlg').showModal()}
+
+/* ---------- auth screens ---------- */
+const AUTH=$('#auth'),APP=$('#app'),AB=$('#authBody');
+function showAuth(html){APP.hidden=true;AUTH.hidden=false;AB.innerHTML=html}
+function loginScreen(msg){if(!sb){showAuth(`<h1>Almost there</h1><p class="sub">This copy of Alpha Coach HQ isn’t connected to its database yet. Fill in <code>config.js</code> with your Supabase project URL and anon key — see the README.</p>`);return}
+showAuth(`<h1>Log in</h1><p class="sub">Use the username and password your club gave you.</p><form class="form" id="lf"><label>Username<input name="u" autocomplete="username" autocapitalize="off" required></label><label>Password<input name="p" type="password" autocomplete="current-password" required></label><p class="err" id="lErr">${esc(msg||'')}</p><button class="btn" id="lGo">Log in</button></form>
+<p style="text-align:center;margin:16px 0 0"><button class="linkbtn" id="toBoot">First-time setup: create the admin account</button></p><p class="foot" style="font-style:normal;text-align:center;margin:4px 0 0">Forgotten your password? Ask your club admin to reset it.</p>`);
+$('#toBoot').onclick=bootScreen;
+$('#lf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const u=(f.get('u')||'').trim().toLowerCase();$('#lGo').disabled=true;$('#lErr').textContent='';
+const {error}=await sb.auth.signInWithPassword({email:u.includes('@')?u:u+'@'+DOMAIN,password:f.get('p')});if(error){$('#lErr').textContent=/invalid/i.test(error.message)?'That username or password isn’t right.':/banned/i.test(error.message)?'This login has been switched off. Talk to your club admin.':error.message;$('#lGo').disabled=false;return}start()}}
+function bootScreen(){showAuth(`<h1>Create the admin account</h1><p class="sub">Only works once — while no admin exists. After this, the admin creates everyone else’s logins.</p><form class="form" id="bf"><label>Your name<input name="n" required></label><label>Username<input name="u" required autocapitalize="off" placeholder="e.g. jackie"></label><label>Password <span class="foot" style="font-weight:400">(at least 8 characters)</span><input name="p" type="password" minlength="8" required></label><label>Confirm password<input name="p2" type="password" minlength="8" required></label><p class="err" id="bErr"></p><button class="btn" id="bGo">Create admin account</button></form><p style="text-align:center;margin:12px 0 0"><button class="linkbtn" id="toLogin">Back to log in</button></p>`);
+$('#toLogin').onclick=()=>loginScreen();
+$('#bf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(f.get('p')!==f.get('p2')){$('#bErr').textContent='The passwords don’t match.';return}$('#bGo').disabled=true;
+try{const u=(f.get('u')||'').trim().toLowerCase();await callAdmin({action:'bootstrap',display_name:f.get('n'),username:u,password:f.get('p')});const {error}=await sb.auth.signInWithPassword({email:u+'@'+DOMAIN,password:f.get('p')});if(error)throw error;start()}catch(err){$('#bErr').textContent=err.message;$('#bGo').disabled=false}}}
+function pwScreen(first){showAuth(`<h1>${first?'Choose your password':'Change password'}</h1><p class="sub">${first?'Welcome! Choose a password only you know.':'Choose a new password.'} At least 8 characters.</p><form class="form" id="pf2"><label>New password<input name="p" type="password" minlength="8" autocomplete="new-password" required></label><label>Confirm new password<input name="p2" type="password" minlength="8" autocomplete="new-password" required></label><p class="err" id="pErr"></p><button class="btn" id="pGo">Save password</button></form>${first?'':'<p style="text-align:center;margin:12px 0 0"><button class="linkbtn" id="pBack">Cancel</button></p>'}`);
+if(!first)$('#pBack').onclick=()=>{AUTH.hidden=true;APP.hidden=false};
+$('#pf2').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(f.get('p')!==f.get('p2')){$('#pErr').textContent='The passwords don’t match.';return}$('#pGo').disabled=true;
+const {error}=await sb.auth.updateUser({password:f.get('p')});if(error){$('#pErr').textContent=/same/i.test(error.message)?'Choose a different password from your temporary one.':error.message;$('#pGo').disabled=false;return}
+await sb.rpc('password_changed');if(PROFILE)PROFILE.must_change=false;toast('Password saved');if(first)enterApp();else{AUTH.hidden=true;APP.hidden=false}}}
+
+/* ---------- data ---------- */
+const parentSees=(c,id,d)=>{const mine=(PROFILE&&PROFILE.athlete_ids)||[];if(c==='athletes')return mine.includes(id);if(['injuries','absences','hwdone'].includes(c))return mine.includes(d.athlete);if(c==='incidents')return mine.includes(d.athlete)&&d.status==='approved';return ['seasons','drills','homework'].includes(c)};
+function applyRow(c,id,data,del){if(c==='config'){if(id!=='main')return;cfgLoaded=true;if(del||!data)return;const x=data;Object.assign(S,JSON.parse(JSON.stringify({club:x.club||CFG0.club,levels:x.levels||CFG0.levels,prep:x.prep||CFG0.prep,events:x.events||CFG0.events,positions:x.positions||CFG0.positions,skillLevels:x.skillLevels||CFG0.skillLevels,classSkill:x.classSkill||CFG0.classSkill,classInfo:x.classInfo||{},focus:x.focus||CFG0.focus,coaches:x.coaches||[]})));cfgShadow=JSON.stringify(cfgBody());return}
+if(!SPEC[c])return;if(ROLE==='parent'&&!del&&!parentSees(c,id,data))return;if(SPEC[c]==='map'){if(del){delete S[c][id];delete shadow[c][id]}else{S[c][id]=JSON.parse(JSON.stringify(data.v));shadow[c][id]=JSON.stringify(data)}return}
+const i=S[c].findIndex(o=>o.id===id);if(del){if(i>=0)S[c].splice(i,1);delete shadow[c][id];return}const o=JSON.parse(JSON.stringify(data));o.id=o.id||id;i>=0?S[c][i]=o:S[c].push(o);shadow[c][id]=JSON.stringify(data)}
+async function loadAll(){S=blank();for(const k in SPEC)shadow[k]={};cfgLoaded=false;let from=0;const N=1000;
+for(;;){const {data,error}=await sb.from('docs').select('collection,id,data').range(from,from+N-1);if(error)throw error;data.forEach(r=>applyRow(r.collection,r.id,r.data,false));if(data.length<N)break;from+=N}
+cfgLoaded=true;if(!cfgShadow)cfgShadow=isAdmin?'':JSON.stringify(cfgBody())}
+let chan=null;
+function subscribe(){if(chan)sb.removeChannel(chan);chan=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const del=p.eventType==='DELETE';const r=del?p.old:p.new;if(!r||!r.collection)return;applyRow(r.collection,r.id,r.data,del);soft()}).subscribe()}
+
+async function start(){showAuth('<p class="foot">Loading your gym…</p>');const {data:{session}}=await sb.auth.getSession();if(!session)return loginScreen();
+myId=session.user.id;const {data:prof,error}=await sb.from('profiles').select('*').eq('id',myId).single();
+if(error||!prof){await sb.auth.signOut();return loginScreen('This login isn’t set up yet. Ask your club admin.')}
+if(!prof.active){await sb.auth.signOut();return loginScreen('This login has been switched off. Talk to your club admin.')}
+PROFILE=prof;ROLE=prof.role;isAdmin=ROLE==='admin';loadPrefs();
+if(prof.must_change)return pwScreen(true);enterApp()}
+async function enterApp(){showAuth('<p class="foot">Loading your gym…</p>');
+try{await loadProfiles();if(!names[myId])names[myId]=PROFILE.display_name;await loadAll()}catch(e){return showAuth(`<h1>Couldn’t load</h1><p class="sub">${esc(e.message||'Check your connection and try again.')}</p><button class="btn" onclick="location.reload()">Try again</button>`)}
+assets=(ROLE==='admin'||ROLE==='coach')?{upload:async f=>{const path=`${myId}/${Date.now()}-${(f.name||'file').replace(/[^\w.-]+/g,'_')}`;const {error}=await sb.storage.from('media').upload(path,f,{contentType:f.type||undefined});if(error)throw error;return {id:path}},delete:async p=>{await sb.storage.from('media').remove([p])}}:null;
+mode=ROLE==='parent'?'athlete':'coach';tab=ROLE==='parent'?'aprof':'hub';subscribe();AUTH.hidden=true;APP.hidden=false;render()}
+sb?sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){myId='';PROFILE=null;if(chan){sb.removeChannel(chan);chan=null}loginScreen()}}):0;
+sb?start():loginScreen();
+}
+</script></body></html>
