@@ -31,6 +31,12 @@ create index if not exists docs_collection_idx on public.docs (collection);
 alter table public.profiles enable row level security;
 alter table public.docs     enable row level security;
 
+-- Newer Supabase projects don't grant table access automatically. Row-level security
+-- (below) still decides which rows each person can see or change.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.profiles, public.docs to authenticated;
+grant all on public.profiles, public.docs to service_role;
+
 -- ───────────────────────── Helper functions ─────────────────────────
 
 create or replace function public.my_role() returns text
