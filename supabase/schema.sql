@@ -196,3 +196,6 @@ create policy media_write on storage.objects for insert to authenticated
   with check ( bucket_id = 'media' and public.is_staff() );
 create policy media_delete on storage.objects for delete to authenticated
   using ( bucket_id = 'media' and public.is_staff() );
+
+-- Let logged-in users and the login function call the helper functions above.
+grant execute on all functions in schema public to authenticated, service_role;
