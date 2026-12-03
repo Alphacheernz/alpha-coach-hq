@@ -202,7 +202,7 @@ header{border-bottom:1px solid var(--line)}
 .termtag{background:var(--ink);color:var(--gold)}
 .kpi{background:var(--pinkbg);border-left:3px solid var(--gold)}
 .kpi b{color:var(--pink)}
-.play{background:var(--ink);color:#fff}.play svg{fill:var(--gold)}
+.play{background:var(--ink);color:var(--card)}.play svg{fill:var(--gold)}
 .chip.p{background:var(--pinkbg);color:var(--pink)}
 .pi{background:var(--ink);color:var(--gold)}
 .status button.on[data-k=L]{background:#6b6b6b}
@@ -331,7 +331,7 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .k8n small{display:block;font:500 10px Inter;color:var(--mute);margin-top:2px}
 .k8music{font-size:13px;color:var(--mute);margin:-4px 0 6px}
 /* notices, tags */
-.tiles.grp .gsec .badge{position:static;transform:none;margin-left:auto;flex:none}@media(max-width:900px){.tiles.grp .gsec{position:relative}.tiles.grp .gsec .badge{position:absolute;top:4px;right:6px;margin:0}}button.flag{border:0;font-family:inherit;font-size:inherit;margin-right:6px}.alertc{border-left:4px solid #c9a227}.alertc.urg{border-left-color:var(--bad)}.alertc.read{opacity:.75}
+.tiles.grp .gsec .badge{position:static;transform:none;margin-left:auto;flex:none}@media(max-width:900px){.tiles.grp .gsec{position:relative}.tiles.grp .gsec .badge{position:absolute;top:4px;right:6px;margin:0}}button.flag{border:0;font-family:inherit;font-size:inherit;margin-right:6px}.nxc{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.nxc:first-of-type{border-top:0}.nxd{display:flex;flex-direction:column;font-size:13px;color:var(--mute)}.nxd b{color:var(--ink);font-size:15px}.nxc.today .nxd b{color:#b8932b}.nxa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:600px){.nxc{grid-template-columns:1fr;gap:6px}.nxa{justify-content:flex-start}}.alertc{border-left:4px solid #c9a227}.alertc.urg{border-left-color:var(--bad)}.alertc.read{opacity:.75}
 .tagbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 16px}
 .chip.tagc{cursor:pointer;border:1px solid var(--line);font:500 12.5px Inter;background:var(--card);color:var(--ink)}.chip.tagc span{opacity:.55;margin-left:2px}.chip.tagc.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .tagsug{margin-top:-4px}.tagsug .chip{cursor:pointer;border:1px dashed var(--line);background:none;color:var(--mute);font:500 12px Inter}
@@ -775,8 +775,18 @@ return `<div class="card"><div class="ch"><div><p class="name">${esc(l)}</p><p c
 ${todayTrain?`<div class="bar" style="margin:8px 0"><button class="btn ${mk===sched.length?'green':''}" data-a="goRoll" data-v="${esc(l)}">${I('clip')} ${mk===sched.length?'Roll done':'Take roll'} · ${mk}/${sched.length}</button></div>`:''}
 ${inj.length?`<button class="flag inj" data-t="notices" style="cursor:pointer">${I('band')} ${inj.length} open injur${inj.length===1?'y':'ies'}</button>`:''}${ab.length?`<button class="flag abs" data-t="notices" style="cursor:pointer">${I('away')} ${ab.length} away next practice</button>`:''}
 <div class="bar" style="margin:12px 0 0"><button class="btn ghost" data-a="goRoster" data-v="${esc(l)}">${I('users')} Roster</button><button class="btn ghost" data-a="goRoll" data-v="${esc(l)}">${I('clip')} Attendance</button><button class="btn ghost" data-a="goPlans" data-v="${esc(l)}">${I('pencil')} Plans</button><button class="btn ghost" data-a="goProg" data-v="${esc(l)}">${I('chart')} Progress</button></div></div>`}).join('')}</div>`}
+
+function upNext(n){const mt=myTeams();const out=[];for(let i=0;i<21&&out.length<n;i++){const d=addD(TODAY,i);if(isClosedDay(d))continue;
+mt.filter(l=>trainsOn(l,d)).forEach(l=>{const sh=S.shifts.find(s=>s.date===d&&s.group===l&&s.coach===ME()&&s.status!=='open');if(sh)return;out.push({d,l,t:(cInfo(l).times||{})[dow(d)]||''})});
+S.shifts.filter(s=>s.date===d&&s.by===ME()&&s.status!=='open').forEach(s=>out.push({d,l:s.group,t:s.time||'',cover:s.coach}))}
+return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(parseInt(a.t)||0)-(parseInt(b.t)||0)).slice(0,n)}
+function nextCard(){const mt=myTeams();if(!mt.length&&!S.shifts.some(s=>s.by===ME()))return '';const xs=upNext(6);
+const dl=d=>d===TODAY?'Today':d===addD(TODAY,1)?'Tomorrow':new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+return `<div class="card"><h2>Next classes</h2>${xs.map(x=>{const ps=plansFor(x.d).filter(p=>p.levels.includes(x.l));const sched=S.athletes.filter(a=>inC(a,x.l)&&schedIn(a,x.l,x.d));const mk=x.d===TODAY?sched.filter(a=>marked(TODAY,a.id,x.l)).length:0;
+return `<div class="nxc ${x.d===TODAY?'today':''}"><div class="nxd"><b>${dl(x.d)}</b><span>${esc(x.t)}</span></div><div class="nxm"><b>${esc(x.l)}</b>${x.cover?` <span class="chip ok">Covering for ${esc(nm(x.cover))}</span>`:''}<span class="foot" style="font-style:normal;display:block">${sched.length} athletes · ${ps.length?'Plan ready':'No plan yet'}</span></div>
+<div class="nxa">${x.d===TODAY?`<button class="btn sm ${mk===sched.length&&sched.length?'green':''}" data-a="goRoll" data-v="${esc(x.l)}">${I('clip')} ${mk===sched.length&&sched.length?'Roll done':'Take roll'}</button>`:''}${ps.length?`<button class="btn ghost sm" data-a="goPlans" data-v="${esc(x.l)}">${I('pencil')} Plan</button>`:`<button class="btn ghost sm" data-a="newPlanFor" data-v="${esc(x.l)}" data-d="${x.d}">${I('plus')} Plan</button>`}</div></div>`}).join('')||'<p class="foot">No classes in the next three weeks.</p>'}</div>`}
 V.hub=()=>{const last=myLast();const inNow=last&&last.type==='in';const kds=(S.seasons||[]).flatMap(se=>se.dates||[]).filter(x=>(x.to||x.date)>=TODAY).sort((a,b)=>a.date<b.date?-1:1).slice(0,5);
-return head(`Hi ${esc(nm(ME()))==='You'?'coach':esc(nm(ME()))}`,'Your classes, athletes and plans — plus check-in, education and what’s coming up.')+myClasses()+myReports()+
+return head(`Hi ${esc(nm(ME()))==='You'?'coach':esc(nm(ME()))}`,'Your next classes, plans and check-in — plus education and what’s coming up.')+nextCard()+myClasses()+myReports()+
 `<div class="grid"><div class="card"><h2>Check in</h2><p class="sub">${inNow?`On the floor since ${new Date(last.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:last?`Last checked out ${new Date(last.at).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}`:'Not checked in yet.'}</p>
 
 ${inNow?`<p style="margin:0 0 10px">Coaching: <b>${esc(last.cls||'—')}</b></p>`:`<label class="form" style="margin-bottom:10px">What are you checking in for?<select id="ciCls">${(()=>{const mt=myTeams().length?myTeams():S.levels;const today=mt.filter(l=>trainsOn(l,TODAY));const rest=mt.filter(l=>!today.includes(l));return (today.length?`<optgroup label="On today">${today.map(l=>`<option>${esc(l)}</option>`).join('')}</optgroup>`:'')+(rest.length?`<optgroup label="${myTeams().length?'My other classes':'Classes'}">${rest.map(l=>`<option>${esc(l)}</option>`).join('')}</optgroup>`:'')})()}<option value="Admin">Admin / office time</option></select></label>`}
