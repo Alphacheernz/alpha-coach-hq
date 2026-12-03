@@ -316,6 +316,20 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .fmside .form{display:grid;gap:4px;margin-bottom:8px}
 .fmmini{width:100%;height:auto;display:block;border-radius:10px}
 @media print{header,#tiles,.noprint,.live,#seg,#toast{display:none!important}.app{display:block!important}body{background:#fff;color:#000}.card{box-shadow:none!important;border:1px solid #ddd;break-inside:avoid}}
+/* music */
+.ytbox{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.ytbox iframe,.ytbox #ytp{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mtl{position:relative;height:84px;margin-top:14px;border-radius:10px;background:var(--soft);cursor:crosshair;touch-action:none;user-select:none;color:light-dark(#c4bfc8,#4a4450);overflow:hidden}
+#mwave{position:absolute;inset:0;width:100%;height:100%}
+#mcuts i{position:absolute;top:0;bottom:0;background:rgba(201,162,39,.22);border-left:2px solid #c9a227;border-right:2px solid #c9a227;font-style:normal}
+#mcuts i span{position:absolute;top:3px;left:4px;font:600 11px Inter;color:light-dark(#7a5d00,#f0c869);white-space:nowrap;overflow:hidden;max-width:calc(100% - 6px)}
+#msel{position:absolute;top:0;bottom:0;display:none;background:rgba(31,29,43,.18);outline:2px solid var(--ink);outline-offset:-2px}
+#mhead{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);left:0}
+.mtimes{display:flex;justify-content:space-between;font:600 13px Inter;color:var(--mute);margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.mcut{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.linkbtn{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+.k8mlink{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin:4px 0 2px}.k8mlink select{flex:1;max-width:420px;padding:5px 8px;font-size:13px}
+.k8n small{display:block;font:500 10px Inter;color:var(--mute);margin-top:2px}
+.k8music{font-size:13px;color:var(--mute);margin:-4px 0 6px}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -368,9 +382,9 @@ folder:'<path d="M3 6h6l2 2h10v12H3z"/>',layers:'<path d="M12 3l9 5-9 5-9-5z"/><
 const I=k=>`<svg class="i" viewBox="0 0 24 24">${P[k]}</svg>`;
 
 /* ---------- data ---------- */
-const SPEC={seasons:'arr',hwdone:'arr',removals:'arr',incidents:'arr',athletes:'arr',plans:'arr',drills:'arr',shifts:'arr',homework:'arr',checkins:'arr',templates:'arr',courses:'arr',docs:'arr',cdone:'arr',injuries:'arr',absences:'arr',routines:'arr',counts:'arr',forms:'arr',certs:'arr',attendance:'map',notes:'map'};
+const SPEC={seasons:'arr',hwdone:'arr',removals:'arr',incidents:'arr',athletes:'arr',plans:'arr',drills:'arr',shifts:'arr',homework:'arr',checkins:'arr',templates:'arr',courses:'arr',docs:'arr',cdone:'arr',injuries:'arr',absences:'arr',routines:'arr',counts:'arr',forms:'arr',certs:'arr',music:'arr',attendance:'map',notes:'map'};
 const CFG0={club:'ALPHA CHEER',levels:['Tiny Prep','Mini Prep','Youth Prep','Elite Novice','Elite'],prep:['Tiny Prep','Mini Prep','Youth Prep'],events:['Stunts','Tumbling','Jumps','Pyramid','Dance','Motions','Tosses','Flexibility'],positions:['Flyer','Main Base','Side Base','Back Spot','Front Spot','Tumbler'],skillLevels:{'Level 1':['Forward Roll','Backward Roll','Straddle Roll','Handstand','Handstand Forward Roll','Bridge / Backbend','Backbend Kick-over','Cartwheel','Round Off','Front Limber','Front Walkover','Back Walkover','Back Extension Roll'],'Level 2':['Standing BHS','BHS Step-out','Back Walkover BHS','Round Off BHS','RO BHS Series','Front Walkover RO BHS','Jump to BHS'],'Level 3':['Back Tuck','RO BHS Tuck','Standing Tuck','Punch Front','Aerial','BHS Series to Tuck'],'Level 4+':['Layout','RO BHS Layout','Standing BHS Tuck','Toe Pitch Back Tuck','Full','RO BHS Full']},classSkill:{'Tiny Prep':'Level 1','Mini Prep':'Level 1','Youth Prep':'Level 1','Elite Novice':'Level 2','Elite':'Level 3'},focus:{week:'',month:''},coaches:['Sam','Ana','Jordan']};
-const blank=()=>({...JSON.parse(JSON.stringify(CFG0)),seasons:[],hwdone:[],removals:[],incidents:[],athletes:[],plans:[],drills:[],shifts:[],homework:[],checkins:[],templates:[],courses:[],docs:[],cdone:[],injuries:[],absences:[],routines:[],counts:[],forms:[],certs:[],attendance:{},notes:{}});
+const blank=()=>({...JSON.parse(JSON.stringify(CFG0)),seasons:[],hwdone:[],removals:[],incidents:[],athletes:[],plans:[],drills:[],shifts:[],homework:[],checkins:[],templates:[],courses:[],docs:[],cdone:[],injuries:[],absences:[],routines:[],counts:[],forms:[],certs:[],music:[],attendance:{},notes:{}});
 /* Prep worksheet — from the Alpha Cheer Grade 1 Tiny/Mini coaching book */
 const RC={a:'Roll Call & 5 Min Warm-up Game',m:10,desc:'Introduce yourself and each athlete, and the lesson goal.\nGet kids to say: "I am kind to others, I am ready to listen & I am ready to Cheer".\nWarm-up 30s on / 10–15s off: high knees, butt kicks, side hops, squats. Encourage counts but no pressure. Coaches model and do it with them.',skills:[]};
 const CD={a:'Cool Down & Stretch',m:5,desc:'',skills:[]};
@@ -451,7 +465,7 @@ if(isAdmin&&cfgLoaded){const j=JSON.stringify(cfgBody());if(j!==cfgShadow){cfgSh
 /* ---------- state ---------- */
 let scope='mine',mode='coach',tab='hub',q='',lvF='All',day=TODAY,wkStart=monday(TODAY),showAll=false,rFrom=addD(TODAY,-29),rTo=TODAY,coachF='All',pend=false;
 Object.assign(P,{phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',swap:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',move:'<circle cx="6" cy="7" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 8c4 1 6 3 7 6" stroke-dasharray="2 3"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>'});
-const CG=[{k:'hub',l:'Coach Hub',s:'Hub',ic:'star',t:[['hub','Coach Hub','star']]},{k:'ath',l:'Athletes',s:'Athletes',ic:'users',t:[['athletes','Athlete Info','users'],['notices','Absences & Injuries','alert'],['attendance','Attendance','clip'],['progress','Skill Tracking','chart'],['contacts','Contacts','phone'],['assign','Homework & Workouts','book']]},{k:'work',l:'Work & HR',s:'Work',ic:'clock',t:[['roster','My Roster & Clock-in','clock'],['shifts','Shift Trades','swap'],['training','Education & Training','grad'],['cal','Calendar','cal']]},{k:'plan',l:'Planning',s:'Plans',ic:'pencil',t:[['plans','Lesson Plans','pencil'],['week','This Week','grid'],['drills','Drill Library','film'],['notes','Practice Notes','note']]},{k:'chor',l:'Choreography',s:'Choreo',ic:'music',t:[['rvids','Routine Library','video'],['counts','8-Count Sheets','list'],['forms','Formations','move']]}];
+const CG=[{k:'hub',l:'Coach Hub',s:'Hub',ic:'star',t:[['hub','Coach Hub','star']]},{k:'ath',l:'Athletes',s:'Athletes',ic:'users',t:[['athletes','Athlete Info','users'],['notices','Absences & Injuries','alert'],['attendance','Attendance','clip'],['progress','Skill Tracking','chart'],['contacts','Contacts','phone'],['assign','Homework & Workouts','book']]},{k:'work',l:'Work & HR',s:'Work',ic:'clock',t:[['roster','My Roster & Clock-in','clock'],['shifts','Shift Trades','swap'],['training','Education & Training','grad'],['cal','Calendar','cal']]},{k:'plan',l:'Planning',s:'Plans',ic:'pencil',t:[['plans','Lesson Plans','pencil'],['week','This Week','grid'],['drills','Drill Library','film'],['notes','Practice Notes','note']]},{k:'chor',l:'Choreography',s:'Choreo',ic:'music',t:[['rvids','Routine Library','video'],['music','Music','music'],['counts','8-Count Sheets','list'],['forms','Formations','move']]}];
 const CT=CG.flatMap(g=>g.t);const grpOf=t=>CG.find(g=>g.t.some(x=>x[0]===t))||CG[0];const lastSub={};
 const AT=[['aprof','My Profile','users'],['aassign','Homework','book'],['avids','Videos','video'],['ainj','Injury Report','band'],['aabs','Absence','away'],['aprog','My Progress','chart']];
 const ADT=[['over','Gym Overview','grid'],['follow','Follow-ups','alert'],['users','Users & Logins','users'],['cal','Calendar','cal'],['season','Season Setup','layers'],['hours','Coach Hours','clock'],['cplans','Coach Plans','pencil'],['tpl','Plan Templates','layers'],['edu','Education Videos','grad'],['docs','Planning Docs','folder'],['report','Report','pie'],['drills','Drill Library','film']];
@@ -480,8 +494,8 @@ $('#seg').hidden=modes.length<2;$('#seg').innerHTML=modes.map(([k,l])=>`<button 
 $('#live').innerHTML=`<span class="whoami"><span><b>● </b>${esc(nm(myId))} · ${ROLE==='admin'?'Admin':ROLE==='coach'?'Coach':'Parent'}</span><button data-a="chgPw">Change password</button><button data-a="logout">Log out</button></span>`;
 const t=mode==='coach'?CT:mode==='admin'?ADT:AT;
 $('#tiles').className='tiles'+(mode==='coach'?' grp':'');if(mode==='coach')$('#tiles').innerHTML=navCoach();else $('#tiles').innerHTML=t.map(([k,l,ic])=>`<button class="tile ${k===tab?'on':''}" data-t="${k}">${I(ic)}<span>${l}${k==='follow'&&pendRm?`<span class="badge">${pendRm}</span>`:''}</span></button>`).join('');
-$('#main').innerHTML=(V[tab]||V.athletes)();save()}
-function soft(){if(FMbusy){pend=true;return}const a=document.activeElement;if($('#dlg').open||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox')){pend=true;return}render()}
+$('#main').innerHTML=(V[tab]||V.athletes)();afterRender();save()}
+function soft(){if(FMbusy||(tab==='music'&&MU.id&&$('#mtl'))){pend=true;return}const a=document.activeElement;if($('#dlg').open||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox')){pend=true;return}render()}
 $('#dlg').addEventListener('close',()=>{if(pend)render()});
 document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend)soft()},50)});
 const V={};
@@ -1125,12 +1139,12 @@ V.counts=()=>{const s=k8();if(s)return k8Edit(s);K8='';const list=S.counts.filte
 return head('8-Count Sheets','Write each team’s routine count by count. Work on it in Draft, then switch to Final once it’s locked in.')+
 `<div class="bar"><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="k8New">${I('plus')} New 8-count sheet</button></div>`+
 (list.length?`<div class="grid">${list.map(x=>{const n=x.secs.reduce((a,s)=>a+s.rows.length,0);return `<button class="card k8card" data-a="k8Open" data-id="${x.id}"><span class="chip ${x.status==='final'?'ok':'p'}">${x.status==='final'?'Final':'Draft'}</span><b style="font-size:19px;display:block;margin-top:8px">${esc(x.title)}</b><span class="meta">${esc(x.team)} · ${x.secs.length} section${x.secs.length===1?'':'s'} · ${n} eight-count${n===1?'':'s'}</span><span class="foot" style="display:block;margin-top:6px">Last edited by ${esc(nm(x.upBy||x.by))}${x.up?' · '+nice(iso(x.up)):''}</span></button>`}).join('')}</div>`:'<div class="card empty">No 8-count sheets yet. Start one for a team.</div>')};
-function k8Edit(s){const fin=s.status==='final';let n=0;
+function k8Edit(s){const fin=s.status==='final';let n=0;const mm=k8Music(s);
 return `<div class="bar noprint" style="margin-bottom:6px"><button class="btn ghost" data-a="k8Back">← All sheets</button></div><h1>${esc(s.title)}</h1><p class="sub">${esc(s.team)} · ${fin?`<b>Final</b> — locked by ${esc(nm(s.finBy))} on ${nice(iso(s.finAt))}. Switch to Draft to make changes.`:'<b>Draft</b> — changes save as you go, and other coaches see them live.'}</p>
-<div class="bar noprint"><div class="seg2" role="group" aria-label="Sheet status"><button class="${fin?'':'on'}" data-a="k8Draft">Draft</button><button class="${fin?'on':''}" data-a="k8Final">Final</button></div><button class="btn ghost" data-a="k8Print">Print</button><button class="btn ghost" data-a="k8Ren">Rename</button><button class="btn ghost" data-a="k8Del">Delete</button></div>`+
-s.secs.map((sec,si)=>`<div class="card k8sec">${fin?`<h2>${esc(sec.n)}</h2>`:`<div class="ch"><input class="k8sn" data-x8f="sn" data-x8s="${si}" value="${esc(sec.n)}" aria-label="Section name"><div class="acts"><button data-a="k8SecUp" data-v="${si}" aria-label="Move section up" ${si?'':'disabled'}>↑</button><button data-a="k8SecDel" data-v="${si}" aria-label="Delete section">${I('trash')}</button></div></div>`}
+<div class="bar noprint"><div class="seg2" role="group" aria-label="Sheet status"><button class="${fin?'':'on'}" data-a="k8Draft">Draft</button><button class="${fin?'on':''}" data-a="k8Final">Final</button></div><button class="btn ghost" data-a="k8Print">Print</button><button class="btn ghost" data-a="k8Ren">Rename</button><button class="btn ghost" data-a="k8Del">Delete</button></div>`+k8MusicCard(s,fin)+
+s.secs.map((sec,si)=>`<div class="card k8sec">${fin?`<h2>${esc(sec.n)}</h2>${(r=>r?`<p class="k8music">♪ ${esc(r.tr.t)} — ${esc(r.c.n)} · ${fmtT(r.c.s)}–${fmtT(r.c.e)}</p>`:'')(cutRef(sec.cut))}`:`<div class="ch"><input class="k8sn" data-x8f="sn" data-x8s="${si}" value="${esc(sec.n)}" aria-label="Section name"><div class="acts"><button data-a="k8SecUp" data-v="${si}" aria-label="Move section up" ${si?'':'disabled'}>↑</button><button data-a="k8SecDel" data-v="${si}" aria-label="Delete section">${I('trash')}</button></div></div>${k8CutSelect(s,si)}`}
 <div class="k8h"><span></span>${[1,2,3,4,5,6,7,8].map(c=>`<span>${c}</span>`).join('')}</div>
-${sec.rows.map((r,ri)=>{n++;return `<div class="k8r"><span class="k8n" title="8-count ${n}">${n}</span>${r.c.map((c,ci)=>fin?`<div class="k8c">${esc(c)}</div>`:`<input class="k8c" data-x8f="c" data-x8s="${si}" data-x8r="${ri}" data-x8c="${ci}" value="${esc(c)}" placeholder="${ci+1}" aria-label="8-count ${n}, count ${ci+1}">`).join('')}
+${sec.rows.map((r,ri)=>{n++;return `<div class="k8r"><span class="k8n" title="8-count ${n}">${n}${mm.per?`<small>${mm.tt(n)}</small>`:''}</span>${r.c.map((c,ci)=>fin?`<div class="k8c">${esc(c)}</div>`:`<input class="k8c" data-x8f="c" data-x8s="${si}" data-x8r="${ri}" data-x8c="${ci}" value="${esc(c)}" placeholder="${ci+1}" aria-label="8-count ${n}, count ${ci+1}">`).join('')}
 ${fin?(r.n?`<div class="k8note">${esc(r.n)}</div>`:''):`<div class="k8foot"><input class="k8note" data-x8f="n" data-x8s="${si}" data-x8r="${ri}" value="${esc(r.n)}" placeholder="Notes for this 8-count" aria-label="Notes for 8-count ${n}"><button class="k8x" data-a="k8RowDel" data-v="${si}" data-d="${ri}" aria-label="Delete 8-count ${n}">${I('trash')}</button></div>`}</div>`}).join('')}
 ${fin?'':`<button class="btn ghost sm" data-a="k8Row" data-v="${si}">${I('plus')} Add 8-count</button>`}</div>`).join('')+(fin?'':`<button class="btn noprint" data-a="k8Sec">${I('plus')} Add section</button>`)}
 function k8Form(s){const nw=!s;s=s||{title:'',team:lvF!=='All'?lvF:(myTeams()[0]||S.levels[0])};
@@ -1229,7 +1243,7 @@ if(t.dataset.fm){const f=fm();if(!f)return;const k=t.dataset.fm;const fr=f.frame
 if(k==='paths'){FM.paths=t.checked;return render()}if(k==='snap'){FM.snap=t.checked;return}
 if(k==='bpm'){f.bpm=Math.max(60,Math.min(220,+t.value||144))}else if(k==='frn'){fr.n=t.value.trim()||'Formation '+(FM.fr+1)}else if(k==='frc'){fr.counts=Math.max(1,Math.min(64,+t.value||8))}else if(k==='frnote'){fr.note=t.value}else if(k==='dl'){const d=f.dancers.find(x=>x.id===t.dataset.id);if(d)d.l=t.value.trim().slice(0,3).toUpperCase()}
 fmTouch(f);save();if(['frn','frc','dl'].includes(k))pend=true;return}
-if(t.dataset.x8f){const s=k8();if(!s||s.status==='final')return;const sec=s.secs[+t.dataset.x8s];if(!sec)return;
+if(t.dataset.x8f){const s=k8();if(!s||s.status==='final')return;if(t.dataset.x8f==='bpm'){s.bpm=t.value?Math.max(60,Math.min(220,+t.value||144)):0;k8touch(s);render();return}const sec=s.secs[+t.dataset.x8s];if(!sec)return;if(t.dataset.x8f==='cut'){if(t.value)sec.cut=t.value;else delete sec.cut;k8touch(s);render();return}
 if(t.dataset.x8f==='sn')sec.n=t.value.trim()||'Section';else{const r=sec.rows[+t.dataset.x8r];if(!r)return;if(t.dataset.x8f==='c')r.c[+t.dataset.x8c]=t.value;else r.n=t.value}k8touch(s);save()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList&&t.classList.contains('k8c')&&t.tagName==='INPUT'){e.preventDefault();const all=$$('input.k8c');const i=all.indexOf(t);if(all[i+1])all[i+1].focus()}});
 document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('#stage .dn');if(!g||FMraf)return;const f=fm();if(!f)return;const d=f.dancers.find(x=>x.id===g.dataset.dn);if(!d)return;e.preventDefault();
@@ -1240,6 +1254,126 @@ x=Math.max(0,Math.min(MW,x));y=Math.max(0,Math.min(MH,y));if(FM.snap){x=Math.rou
 const endDrag=()=>{if(!drag)return;const {d,cur,moved}=drag;drag=null;FMbusy=false;const f=fm();if(!f)return;if(moved){const fr=f.frames[FM.fr];fr.p={...(fr.p||{}),[d.id]:cur};fmTouch(f)}else FM.sel=FM.sel===d.id?'':d.id;render()};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 
+/* ----- 4 · Choreography: music (YouTube or uploaded songs, marked sections) ----- */
+let MU={id:'',d:{s:0,e:0},edit:''};const PL={yt:null,el:null,t:null,stopAt:null,startAt:0,loop:false,dur:0,wave:null};let taps=[];
+const fmtT=t=>{t=Math.max(0,+t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+const parseT=v=>{v=String(v||'').trim();if(!v)return NaN;const p=v.split(':').map(Number);if(p.some(isNaN))return NaN;return p.length>1?p[0]*60+p[1]:p[0]};
+const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:''};
+const mu=()=>S.music.find(x=>x.id===MU.id);
+const eights=(sec,bpm)=>sec*(bpm||144)/60/8;
+const e8=(sec,bpm)=>{const n=eights(sec,bpm);return '≈ '+(Math.round(n*10)/10)+' × 8'};
+const trackLink=(x,t)=>x.src==='yt'?`https://youtu.be/${x.yt}${t?'?t='+Math.floor(t):''}`:x.src==='url'?x.url:'';
+const cutRef=v=>{const [tid,cid]=String(v||'').split(':');const tr=S.music.find(x=>x.id===tid);const c=tr&&(tr.cuts||[]).find(x=>x.id===cid);return tr&&c?{tr,c}:null};
+V.music=()=>{const x=mu();if(x)return muEdit(x);MU.id='';const list=S.music.filter(m=>lvF==='All'||m.team===lvF||m.team==='All teams').sort((a,b)=>(b.up||0)-(a.up||0));
+return head('Music','Find songs on YouTube or upload your own mix, then mark the parts you want to use. Link those parts to your 8-count sheets so the producer gets everything in one place.')+
+`<div class="bar"><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="muNew">${I('plus')} Add song</button></div>`+
+(list.length?`<div class="grid">${list.map(m=>`<button class="card k8card" data-a="muOpen" data-id="${m.id}"><span class="chip ${m.src==='yt'?'p':''}">${m.src==='yt'?'YouTube':m.src==='file'?'Uploaded':'Link'}</span> <span class="chip">${m.bpm||144} bpm</span><b style="font-size:19px;display:block;margin-top:8px">${esc(m.t)}</b><span class="meta">${esc(m.team)} · ${(m.cuts||[]).length} section${(m.cuts||[]).length===1?'':'s'} marked</span>${(m.cuts||[]).slice(0,4).map(c=>`<span class="foot" style="display:block;font-style:normal">♪ ${esc(c.n)} · ${fmtT(c.s)}–${fmtT(c.e)}</span>`).join('')}</button>`).join('')}</div>`:'<div class="card empty">No songs yet. Add one from YouTube or upload a track.</div>')};
+function muEdit(x){const cuts=(x.cuts||[]).slice().sort((a,b)=>a.s-b.s);const used=S.counts.filter(s=>s.secs.some(sec=>(sec.cut||'').startsWith(x.id+':')));
+const player=x.src==='yt'?`<div class="ytbox"><div id="ytp"></div></div><p class="foot" style="font-style:normal;margin:6px 0 0">Not playing? Some songs can’t be embedded — <a href="${esc(trackLink(x))}" target="_blank" rel="noopener">open it on YouTube</a> and type the times in below.</p>`:`<audio id="aud" preload="auto" controls style="width:100%" src="${esc(x.src==='file'?vsrc(x):x.url)}"></audio>`;
+return `<div class="bar noprint" style="margin-bottom:6px"><button class="btn ghost" data-a="muBack">← All music</button></div><h1>${esc(x.t)}</h1><p class="sub">${esc(x.team)} · ${x.src==='yt'?'YouTube':x.src==='file'?'Uploaded song':'Audio link'}${used.length?` · used in ${used.map(s=>esc(s.title)).join(', ')}`:''}</p>
+<div class="card">${player}
+<div class="mtl" id="mtl" title="Click to jump; drag to select a part"><canvas id="mwave"></canvas><div id="mcuts"></div><div id="msel"></div><div id="mhead"></div></div>
+<div class="mtimes"><span id="mnow">0:00.0</span><span id="mdur"></span></div>
+<div class="bar"><button class="btn" id="muPP" data-a="muPP">${I('play')} Play</button><button class="btn ghost" data-a="muMark" data-v="s">Mark start</button><button class="btn ghost" data-a="muMark" data-v="e">Mark end</button><button class="btn ghost" data-a="muPlaySel">Play selection</button><label class="checks"><label><input type="checkbox" id="muLoop" ${PL.loop?'checked':''}> Loop</label></label></div>
+<div class="bar"><label>Start <input id="muS" value="${fmtT(MU.d.s)}" style="width:90px"></label><label>End <input id="muE" value="${fmtT(MU.d.e)}" style="width:90px"></label><input id="muN" placeholder="Section name, e.g. Opening" style="flex:1;min-width:160px"><button class="btn" data-a="muSave">${MU.edit?'Update section':'Save section'}</button></div>
+<p class="foot" id="muInfo" style="font-style:normal;margin:0"></p></div>
+<div class="grid"><div class="card"><h2>Marked sections</h2><div id="muList">${muListHtml(x)}</div></div>
+<div class="card"><h2>Tempo</h2><p class="sub">Used to work out how many 8-counts each section is.</p><div class="bar"><label><input type="number" min="60" max="220" data-mu="bpm" value="${x.bpm||144}" style="width:80px"> bpm</label><button class="btn ghost" data-a="muTap">Tap tempo</button><span class="foot" id="muTapInfo" style="font-style:normal">Tap along to the beat</span></div>
+${x.notes?`<div class="lbl">Notes</div><p style="margin:0;white-space:pre-line">${esc(x.notes)}</p>`:''}<div class="bar"><button class="btn ghost sm" data-a="muEditT">Edit details</button><button class="btn ghost sm" data-a="muDel">Delete song</button></div></div></div>`}
+function muListHtml(x){const cuts=(x.cuts||[]).slice().sort((a,b)=>a.s-b.s);return cuts.map(c=>`<div class="mini mcut"><span><b>${esc(c.n)}</b><br><span class="foot" style="font-style:normal">${fmtT(c.s)}–${fmtT(c.e)} · ${(c.e-c.s).toFixed(1)} s · ${e8(c.e-c.s,x.bpm)}</span></span><span class="acts"><button data-a="muCutPlay" data-id="${c.id}" aria-label="Play ${esc(c.n)}">${I('play')}</button><button data-a="muCutEdit" data-id="${c.id}" aria-label="Edit ${esc(c.n)}">${I('edit')}</button><button data-a="muCutDel" data-id="${c.id}" aria-label="Delete ${esc(c.n)}">${I('trash')}</button></span></div>`).join('')||'<p class="foot">No sections yet. Play the song, press Mark start and Mark end (or drag on the timeline), name it, then Save section.</p>'}
+function trackForm(x){const nw=!x;x=x||{t:'',team:lvF!=='All'?lvF:(myTeams()[0]||S.levels[0]),bpm:144,notes:''};
+$('#dlgBody').innerHTML=`<h2>${nw?'Add a song':'Edit song details'}</h2><form class="form" id="muf"><label>Song or mix name<input name="t" required value="${esc(x.t)}" placeholder="e.g. 2027 mix v2 or a song title"></label>
+<label>Team<select name="team">${opts(['All teams',...S.levels],x.team)}</select></label>
+${nw?`<div><b>Where’s the song?</b><p class="foot" style="font-style:normal;margin:4px 0 8px">Paste a YouTube link${assets?', or upload an audio file (MP3, WAV, M4A — up to 50 MB)':''}. <button type="button" class="linkbtn" id="ytFind">Search YouTube for this name ↗</button></p><input name="link" placeholder="https://www.youtube.com/watch?v=…" style="width:100%">${assets?`<input type="file" name="file" accept="audio/*,.mp3,.wav,.m4a,.aac" style="margin-top:8px">`:''}</div>`:''}
+<label>Tempo (bpm)<input type="number" name="bpm" min="60" max="220" value="${x.bpm||144}"></label><label>Notes<textarea name="notes" placeholder="Producer, version, anything to remember">${esc(x.notes||'')}</textarea></label>
+<div class="bar"><button class="btn" id="muGo">${nw?'Add song':'Save'}</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+const yf=$('#ytFind');if(yf)yf.onclick=()=>{const t=$('#muf [name=t]').value.trim();window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(t||'cheer music'),'_blank','noopener')};
+$('#muf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const base={t:f.get('t').trim(),team:f.get('team'),bpm:Math.max(60,Math.min(220,+f.get('bpm')||144)),notes:f.get('notes')};
+if(!nw){Object.assign(x,base,{up:Date.now()});$('#dlg').close();render();return}
+const file=f.get('file');const link=(f.get('link')||'').trim();const o={id:uid(),...base,cuts:[],by:ME(),at:Date.now(),up:Date.now()};
+if(file&&file.size){if(file.size>50*1024*1024)return toast('That file is over 50 MB — try a smaller export or a link');$('#muGo').disabled=true;try{toast('Uploading song…');o.asset=(await assets.upload(file)).id;o.src='file'}catch(err){$('#muGo').disabled=false;return toast('Upload failed — try again or use a link')}}
+else if(ytId(link)){o.src='yt';o.yt=ytId(link)}else if(isUrl(link)){o.src='url';o.url=link}else return toast('Paste a YouTube link or choose a file');
+S.music.push(o);MU={id:o.id,d:{s:0,e:0},edit:''};$('#dlg').close();render();toast('Song added — now mark the parts you want')};$('#dlg').showModal()}
+/* player */
+function ytApi(){return new Promise(r=>{if(window.YT&&window.YT.Player)return r();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(prev)prev();r()};if(!document.getElementById('ytapi')){const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}})}
+const plTime=()=>{try{return PL.yt&&PL.yt.getCurrentTime?PL.yt.getCurrentTime():PL.el?PL.el.currentTime:0}catch(e){return 0}};
+const plDur=()=>{let d=0;try{d=PL.yt&&PL.yt.getDuration?PL.yt.getDuration():PL.el?PL.el.duration:0}catch(e){}return isFinite(d)&&d>0?d:0};
+const plPlaying=()=>{try{return PL.yt?PL.yt.getPlayerState&&PL.yt.getPlayerState()===1:PL.el?!PL.el.paused:false}catch(e){return false}};
+const plSeek=t=>{try{PL.yt?PL.yt.seekTo(t,true):PL.el&&(PL.el.currentTime=t)}catch(e){}};
+const plPlay=()=>{try{PL.yt?PL.yt.playVideo():PL.el&&PL.el.play().catch(()=>{})}catch(e){}};
+const plPause=()=>{try{PL.yt?PL.yt.pauseVideo():PL.el&&PL.el.pause()}catch(e){}};
+function muUnmount(){clearInterval(PL.t);PL.t=null;try{PL.el&&PL.el.pause()}catch(e){}try{PL.yt&&PL.yt.destroy&&PL.yt.destroy()}catch(e){}PL.yt=null;PL.el=null;PL.stopAt=null;PL.wave=null}
+function muMount(){muUnmount();const x=mu();if(!x||!$('#mtl'))return;
+if(x.src==='yt'){ytApi().then(()=>{if(!$('#ytp')||mu()!==x)return;PL.yt=new YT.Player('ytp',{videoId:x.yt,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>muDraw()}})})}
+else{PL.el=$('#aud');if(PL.el){PL.el.addEventListener('loadedmetadata',()=>{muDraw();muWave()});PL.el.addEventListener('play',muBtn);PL.el.addEventListener('pause',muBtn)}}
+PL.t=setInterval(muTick,80);muDraw();muInfo()}
+function muWave(){const x=mu();if(!x||!PL.el||PL.wave)return;const src=PL.el.currentSrc||PL.el.src;if(!src)return;PL.wave='loading';
+fetch(src).then(r=>r.arrayBuffer()).then(b=>{const AC2=new(window.AudioContext||window.webkitAudioContext)();return new Promise((res,rej)=>AC2.decodeAudioData(b,res,rej))}).then(buf=>{const ch=buf.getChannelData(0);const N=600,step=Math.floor(ch.length/N)||1;const pk=[];for(let i=0;i<N;i++){let m=0;for(let j=i*step;j<(i+1)*step&&j<ch.length;j+=16)m=Math.max(m,Math.abs(ch[j]));pk.push(m)}PL.wave=pk;muDraw()}).catch(()=>{PL.wave='none'})}
+function muDraw(){const x=mu();const tl=$('#mtl');if(!x||!tl)return;const d=plDur();$('#mdur').textContent=d?fmtT(d):'';
+const cv=$('#mwave');if(cv){const w=tl.clientWidth,h=tl.clientHeight;cv.width=w*2;cv.height=h*2;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.fillStyle=getComputedStyle(tl).color;
+if(Array.isArray(PL.wave)){const n=PL.wave.length;for(let i=0;i<n;i++){const v=PL.wave[i]*cv.height*.9;g.fillRect(i/n*cv.width,(cv.height-v)/2,Math.max(1,cv.width/n-1),Math.max(2,v))}}else{for(let i=0;i<120;i++){const v=cv.height*(.15+.1*Math.abs(Math.sin(i*1.7)));g.fillRect(i/120*cv.width,(cv.height-v)/2,cv.width/120-2,v)}}}
+const pc=t=>d?Math.max(0,Math.min(100,t/d*100)):0;
+$('#mcuts').innerHTML=d?(x.cuts||[]).map(c=>`<i style="left:${pc(c.s)}%;width:${pc(c.e)-pc(c.s)}%" title="${esc(c.n)}"><span>${esc(c.n)}</span></i>`).join(''):'';
+const sel=$('#msel');if(d&&MU.d.e>MU.d.s){sel.style.display='block';sel.style.left=pc(MU.d.s)+'%';sel.style.width=(pc(MU.d.e)-pc(MU.d.s))+'%'}else sel.style.display='none'}
+function muInfo(){const x=mu();const el=$('#muInfo');if(!x||!el)return;const L=MU.d.e-MU.d.s;el.textContent=L>0?`Selected ${fmtT(MU.d.s)}–${fmtT(MU.d.e)} · ${L.toFixed(1)} s · ${e8(L,x.bpm)} at ${x.bpm||144} bpm`:'Drag on the timeline, or use Mark start and Mark end while it plays.';const a=$('#muS'),b=$('#muE');if(a&&document.activeElement!==a)a.value=fmtT(MU.d.s);if(b&&document.activeElement!==b)b.value=fmtT(MU.d.e)}
+function muBtn(){const b=$('#muPP');if(b)b.innerHTML=plPlaying()?I('stop')+' Pause':I('play')+' Play'}
+let muLastPlay=null;
+function muTick(){if(!$('#mtl')){muUnmount();return}const t=plTime(),d=plDur();$('#mnow').textContent=fmtT(t);const h=$('#mhead');if(h)h.style.left=(d?Math.min(100,t/d*100):0)+'%';
+if(!$('#mdur').textContent&&d)muDraw();if(PL.el&&!PL.el.src&&mu()&&mu().src==='file'){const u=vsrc(mu());if(u){PL.el.src=u}}
+if(PL.stopAt!=null&&t>=PL.stopAt){if(PL.loop){plSeek(PL.startAt)}else{plPause();PL.stopAt=null}}const p=plPlaying();if(p!==muLastPlay){muLastPlay=p;muBtn()}}
+const mtlT=e=>{const r=$('#mtl').getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*plDur()};
+let mdrag=null;
+document.addEventListener('pointerdown',e=>{const tl=e.target.closest&&e.target.closest('#mtl');if(!tl||!plDur())return;e.preventDefault();mdrag={t0:mtlT(e),moved:false};try{tl.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!mdrag)return;const t=mtlT(e);if(Math.abs(t-mdrag.t0)>plDur()*.005)mdrag.moved=true;if(mdrag.moved){MU.d={s:Math.min(t,mdrag.t0),e:Math.max(t,mdrag.t0)};muDraw();muInfo()}});
+document.addEventListener('pointerup',e=>{if(!mdrag)return;const m=mdrag;mdrag=null;if(!m.moved){plSeek(m.t0);PL.stopAt=null}});
+const muCut=id=>{const x=mu();return x&&(x.cuts||[]).find(c=>c.id===id)};
+const muSel=(s,e)=>{MU.d={s:Math.max(0,s),e:Math.max(0,e)};muDraw();muInfo()};
+const muPlayRange=(s,e)=>{PL.startAt=s;PL.stopAt=e;plSeek(s);plPlay()};
+XA.muNew=()=>{trackForm();return true};
+XA.muOpen=(b,id)=>{MU={id,d:{s:0,e:0},edit:''}};
+XA.muBack=()=>{MU.id=''};
+XA.muEditT=()=>{const x=mu();if(x)trackForm(x);return true};
+XA.muDel=()=>{const x=mu();if(x)confirmBox('Delete “'+esc(x.t)+'”? Any 8-count sections linked to it will be unlinked.','doMuDel',x.id);return true};
+XA.doMuDel=(b,id)=>{const x=S.music.find(m=>m.id===id);S.music=S.music.filter(m=>m.id!==id);S.counts.forEach(s=>s.secs.forEach(sec=>{if((sec.cut||'').startsWith(id+':'))delete sec.cut}));if(x&&x.asset&&assets)assets.delete(x.asset).catch(()=>{});MU.id='';$('#dlg').close()};
+XA.muPP=()=>{if(plPlaying())plPause();else{PL.stopAt=null;plPlay()}setTimeout(muBtn,150);return true};
+XA.muMark=b=>{const t=+plTime().toFixed(1);if(b.dataset.v==='s')muSel(t,Math.max(t,MU.d.e));else muSel(Math.min(MU.d.s,t),t);return true};
+XA.muPlaySel=()=>{if(MU.d.e>MU.d.s)muPlayRange(MU.d.s,MU.d.e);else toast('Select a part first');return true};
+XA.muSave=()=>{const x=mu();if(!x)return true;const n=($('#muN').value||'').trim();if(!(MU.d.e>MU.d.s))return toast('Mark a start and an end first'),true;if(!n)return toast('Give this section a name'),true;
+x.cuts=x.cuts||[];const c=MU.edit&&x.cuts.find(k=>k.id===MU.edit);if(c)Object.assign(c,{n,s:+MU.d.s.toFixed(1),e:+MU.d.e.toFixed(1)});else x.cuts.push({id:uid(),n,s:+MU.d.s.toFixed(1),e:+MU.d.e.toFixed(1)});
+x.up=Date.now();save();toast(c?'Section updated':'Section saved');MU.edit='';$('#muN').value='';$('#muList').innerHTML=muListHtml(x);const sb2=$('[data-a=muSave]');if(sb2)sb2.textContent='Save section';muDraw();return true};
+XA.muCutPlay=(b,id)=>{const c=muCut(id);if(c){muSel(c.s,c.e);muPlayRange(c.s,c.e)}return true};
+XA.muCutEdit=(b,id)=>{const c=muCut(id);if(c){MU.edit=id;muSel(c.s,c.e);$('#muN').value=c.n;const sb2=$('[data-a=muSave]');if(sb2)sb2.textContent='Update section';plSeek(c.s)}return true};
+XA.muCutDel=(b,id)=>{const x=mu();if(!x)return true;x.cuts=(x.cuts||[]).filter(c=>c.id!==id);S.counts.forEach(s=>s.secs.forEach(sec=>{if(sec.cut===x.id+':'+id)delete sec.cut}));x.up=Date.now();save();$('#muList').innerHTML=muListHtml(x);muDraw();toast('Section deleted');return true};
+XA.muTap=()=>{const now=performance.now();taps=taps.filter(t=>now-t<3000);taps.push(now);const el=$('#muTapInfo');if(taps.length<4){if(el)el.textContent=`Keep tapping… (${taps.length})`;return true}
+const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);const bpm=Math.round(60000/iv);const x=mu();if(x&&bpm>=60&&bpm<=220){x.bpm=bpm;x.up=Date.now();save();const inp=$('[data-mu=bpm]');if(inp)inp.value=bpm;if(el)el.textContent=`${bpm} bpm — saved`;muInfo();$('#muList').innerHTML=muListHtml(x)}return true};
+document.addEventListener('change',e=>{const t=e.target;const x=mu();if(!x)return;
+if(t.id==='muS'||t.id==='muE'){const v=parseT(t.value);if(isNaN(v)){toast('Use minutes:seconds, e.g. 1:23.5');muInfo();return}const d=plDur()||v;if(t.id==='muS')muSel(Math.min(v,d),Math.max(v,MU.d.e));else muSel(Math.min(MU.d.s,v),Math.min(v,d||v));return}
+if(t.id==='muLoop'){PL.loop=t.checked;return}
+if(t.dataset.mu==='bpm'){x.bpm=Math.max(60,Math.min(220,+t.value||144));x.up=Date.now();save();muInfo();$('#muList').innerHTML=muListHtml(x)}});
+window.addEventListener('resize',()=>{if($('#mtl'))muDraw()});
+function afterRender(){if(tab==='music'&&mode==='coach'&&mu()){if(!PL.t||!$('#mtl')||(!PL.yt&&!PL.el)||(PL.el&&!document.body.contains(PL.el)))muMount()}else if(PL.t)muUnmount()}
+
+/* 8-count sheet ↔ music: producer brief */
+function k8Music(s){const bpm=s.bpm||0;let n=0;const rows=s.secs.map(sec=>{const a=n+1;n+=sec.rows.length;return {sec,a,b:n,ref:cutRef(sec.cut)}});
+const per=bpm?480/bpm:0;const tt=k=>per?fmtT((k-1)*per):'';
+return {bpm,per,rows,total:n,tt}}
+function k8MusicCard(s,fin){const m=k8Music(s);const linked=m.rows.filter(r=>r.ref);
+return `<div class="card k8mus"><div class="ch"><h2 style="margin:0">Music &amp; tempo</h2><button class="btn ghost sm noprint" data-a="k8Brief">Producer brief</button></div>
+<div class="bar" style="margin:8px 0 4px">${fin?`<span><b>${s.bpm||'—'}</b> bpm${m.per?` · one 8-count ≈ ${m.per.toFixed(2)} s · ${m.total} eight-counts ≈ ${fmtT(m.total*m.per)}`:''}</span>`:`<label>Tempo <input type="number" min="60" max="220" data-x8f="bpm" value="${s.bpm||''}" placeholder="144" style="width:80px"> bpm</label><span class="foot" style="font-style:normal">${m.per?`One 8-count ≈ ${m.per.toFixed(2)} s · ${m.total} eight-counts ≈ ${fmtT(m.total*m.per)}`:'Add the tempo to show timings for each 8-count'}</span>`}</div>
+${linked.length?linked.map(r=>`<div class="mini"><b>${esc(r.sec.n)}</b> <span class="foot" style="font-style:normal">8-counts ${r.a}–${r.b}</span><br>♪ ${esc(r.ref.tr.t)} — ${esc(r.ref.c.n)} · ${fmtT(r.ref.c.s)}–${fmtT(r.ref.c.e)} ${r.ref.tr.src==='yt'?`<a href="${esc(trackLink(r.ref.tr,r.ref.c.s))}" target="_blank" rel="noopener">YouTube ↗</a>`:''}</div>`).join(''):`<p class="foot" style="margin:6px 0 0">${fin?'No music linked.':'Link a music section to each part of the routine using the “Music” box on each section below. Mark sections in Choreography → Music first.'}</p>`}</div>`}
+function k8CutSelect(s,si){const sec=s.secs[si];const tracks=S.music.filter(m=>(m.cuts||[]).length&&(m.team===s.team||m.team==='All teams')).concat(S.music.filter(m=>(m.cuts||[]).length&&m.team!==s.team&&m.team!=='All teams'));
+return `<label class="k8mlink">♪ Music <select data-x8f="cut" data-x8s="${si}"><option value="">None</option>${tracks.map(m=>`<optgroup label="${esc(m.t)}${m.team!==s.team&&m.team!=='All teams'?' ('+esc(m.team)+')':''}">${(m.cuts||[]).slice().sort((a,b)=>a.s-b.s).map(c=>`<option value="${m.id}:${c.id}" ${sec.cut===m.id+':'+c.id?'selected':''}>${esc(c.n)} · ${fmtT(c.s)}–${fmtT(c.e)}</option>`).join('')}</optgroup>`).join('')}</select></label>`}
+async function k8BriefText(s){const m=k8Music(s);const L=[];L.push(`ROUTINE: ${s.title} — ${s.team}`);L.push(`Status: ${s.status==='final'?'FINAL (locked '+nice(iso(s.finAt))+')':'DRAFT'}`);
+if(m.bpm)L.push(`Tempo: ${m.bpm} bpm · one 8-count ≈ ${m.per.toFixed(2)} s · ${m.total} eight-counts ≈ ${fmtT(m.total*m.per)} total`);L.push('');
+const fileLinks={};for(const r of m.rows)if(r.ref&&r.ref.tr.src==='file'&&!fileLinks[r.ref.tr.id]&&sb){try{const {data}=await sb.storage.from('media').createSignedUrl(r.ref.tr.asset,7*24*3600);if(data)fileLinks[r.ref.tr.id]=data.signedUrl}catch(e){}}
+m.rows.forEach((r,i)=>{L.push(`${i+1}. ${r.sec.n.toUpperCase()} — 8-counts ${r.a}–${r.b}${m.per?` (${m.tt(r.a)}–${fmtT(r.b*m.per)} in the routine)`:''}`);
+if(r.ref){const {tr,c}=r.ref;L.push(`   Music: “${tr.t}” — ${c.n}, ${fmtT(c.s)}–${fmtT(c.e)} of the track (${(c.e-c.s).toFixed(1)} s, ${e8(c.e-c.s,tr.bpm||m.bpm)})`);const lk=tr.src==='file'?fileLinks[tr.id]:trackLink(tr,c.s);if(lk)L.push(`   Link: ${lk}`);else if(tr.src==='file')L.push('   Link: uploaded file — download it from Alpha Coach HQ')}
+r.sec.rows.forEach((row,k)=>{const no=r.a+k;const cells=row.c.map(x=>x.trim());const any=cells.some(Boolean);if(any||row.n)L.push(`   ${no}.${m.per?' ['+m.tt(no)+']':''} ${any?cells.map((x,j)=>`${j+1} ${x||'-'}`).join(' | '):''}${row.n?(any?'  — ':'')+'NOTE: '+row.n:''}`)});L.push('')});
+return L.join('\n')}
+XA.k8Brief=async()=>{const s=k8();if(!s)return true;const txt=await k8BriefText(s);
+$('#dlgBody').innerHTML=`<h2>Producer brief</h2><p class="sub">Everything a music producer needs: tempo, each section’s 8-counts and timings, the music parts with links, and your notes. Copy it into an email or print it.</p><textarea id="briefTxt" rows="16" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace">${esc(txt)}</textarea><div class="bar" style="margin-top:10px"><button class="btn" data-a="k8BriefCopy">Copy</button><button class="btn ghost" data-a="k8BriefMail">Email it</button><button class="btn ghost" data-a="close">Close</button></div>`;$('#dlg').showModal();return true};
+XA.k8BriefCopy=()=>{navigator.clipboard.writeText($('#briefTxt').value).then(()=>toast('Copied — paste it into your email'),()=>toast('Copy was blocked'));return true};
+XA.k8BriefMail=()=>{const s=k8();const body=$('#briefTxt').value;const href='mailto:?subject='+encodeURIComponent('Music brief: '+(s?s.title+' — '+s.team:''))+'&body='+encodeURIComponent(body.length>1800?body.slice(0,1800)+'\n… (too long for an email link — use Copy and paste the full brief)':body);location.href=href;return true};
 /* ---------- Users & Logins (admin) ---------- */
 let uQ='',uRole='All';
 const genPw=()=>{const w=['Gold','Flip','Jump','Star','Cheer','Bright','Tumble','Spark','Shine','Glow'];const n=()=>Math.floor(Math.random()*90+10);return w[Math.floor(Math.random()*w.length)]+w[Math.floor(Math.random()*w.length)].toLowerCase()+n()+n()};
