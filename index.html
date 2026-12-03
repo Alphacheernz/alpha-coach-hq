@@ -330,6 +330,12 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .k8mlink{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin:4px 0 2px}.k8mlink select{flex:1;max-width:420px;padding:5px 8px;font-size:13px}
 .k8n small{display:block;font:500 10px Inter;color:var(--mute);margin-top:2px}
 .k8music{font-size:13px;color:var(--mute);margin:-4px 0 6px}
+/* notices, tags */
+.tiles.grp .gsec .badge{position:static;transform:none;margin-left:auto;flex:none}@media(max-width:900px){.tiles.grp .gsec{position:relative}.tiles.grp .gsec .badge{position:absolute;top:4px;right:6px;margin:0}}.alertc{border-left:4px solid #c9a227}.alertc.urg{border-left-color:var(--bad)}.alertc.read{opacity:.75}
+.tagbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 16px}
+.chip.tagc{cursor:pointer;border:1px solid var(--line);font:500 12.5px Inter;background:var(--card);color:var(--ink)}.chip.tagc span{opacity:.55;margin-left:2px}.chip.tagc.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tagsug{margin-top:-4px}.tagsug .chip{cursor:pointer;border:1px dashed var(--line);background:none;color:var(--mute);font:500 12px Inter}
+.rdr .qd{min-height:34px;padding:4px 12px;font-size:13px}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -382,9 +388,9 @@ folder:'<path d="M3 6h6l2 2h10v12H3z"/>',layers:'<path d="M12 3l9 5-9 5-9-5z"/><
 const I=k=>`<svg class="i" viewBox="0 0 24 24">${P[k]}</svg>`;
 
 /* ---------- data ---------- */
-const SPEC={seasons:'arr',hwdone:'arr',removals:'arr',incidents:'arr',athletes:'arr',plans:'arr',drills:'arr',shifts:'arr',homework:'arr',checkins:'arr',templates:'arr',courses:'arr',docs:'arr',cdone:'arr',injuries:'arr',absences:'arr',routines:'arr',counts:'arr',forms:'arr',certs:'arr',music:'arr',attendance:'map',notes:'map'};
+const SPEC={seasons:'arr',hwdone:'arr',removals:'arr',incidents:'arr',athletes:'arr',plans:'arr',drills:'arr',shifts:'arr',homework:'arr',checkins:'arr',templates:'arr',courses:'arr',docs:'arr',cdone:'arr',injuries:'arr',absences:'arr',routines:'arr',counts:'arr',forms:'arr',certs:'arr',music:'arr',alerts:'arr',awards:'arr',attendance:'map',notes:'map'};
 const CFG0={club:'ALPHA CHEER',levels:['Tiny Prep','Mini Prep','Youth Prep','Elite Novice','Elite'],prep:['Tiny Prep','Mini Prep','Youth Prep'],events:['Stunts','Tumbling','Jumps','Pyramid','Dance','Motions','Tosses','Flexibility'],positions:['Flyer','Main Base','Side Base','Back Spot','Front Spot','Tumbler'],skillLevels:{'Level 1':['Forward Roll','Backward Roll','Straddle Roll','Handstand','Handstand Forward Roll','Bridge / Backbend','Backbend Kick-over','Cartwheel','Round Off','Front Limber','Front Walkover','Back Walkover','Back Extension Roll'],'Level 2':['Standing BHS','BHS Step-out','Back Walkover BHS','Round Off BHS','RO BHS Series','Front Walkover RO BHS','Jump to BHS'],'Level 3':['Back Tuck','RO BHS Tuck','Standing Tuck','Punch Front','Aerial','BHS Series to Tuck'],'Level 4+':['Layout','RO BHS Layout','Standing BHS Tuck','Toe Pitch Back Tuck','Full','RO BHS Full']},classSkill:{'Tiny Prep':'Level 1','Mini Prep':'Level 1','Youth Prep':'Level 1','Elite Novice':'Level 2','Elite':'Level 3'},focus:{week:'',month:''},coaches:['Sam','Ana','Jordan']};
-const blank=()=>({...JSON.parse(JSON.stringify(CFG0)),seasons:[],hwdone:[],removals:[],incidents:[],athletes:[],plans:[],drills:[],shifts:[],homework:[],checkins:[],templates:[],courses:[],docs:[],cdone:[],injuries:[],absences:[],routines:[],counts:[],forms:[],certs:[],music:[],attendance:{},notes:{}});
+const blank=()=>({...JSON.parse(JSON.stringify(CFG0)),seasons:[],hwdone:[],removals:[],incidents:[],athletes:[],plans:[],drills:[],shifts:[],homework:[],checkins:[],templates:[],courses:[],docs:[],cdone:[],injuries:[],absences:[],routines:[],counts:[],forms:[],certs:[],music:[],alerts:[],awards:[],attendance:{},notes:{}});
 /* Prep worksheet — from the Alpha Cheer Grade 1 Tiny/Mini coaching book */
 const RC={a:'Roll Call & 5 Min Warm-up Game',m:10,desc:'Introduce yourself and each athlete, and the lesson goal.\nGet kids to say: "I am kind to others, I am ready to listen & I am ready to Cheer".\nWarm-up 30s on / 10–15s off: high knees, butt kicks, side hops, squats. Encourage counts but no pressure. Coaches model and do it with them.',skills:[]};
 const CD={a:'Cool Down & Stretch',m:5,desc:'',skills:[]};
@@ -488,7 +494,7 @@ const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart
 const drill=id=>S.drills.find(d=>d.id===id);
 const hwDone=h=>(S.hwdone||[]).filter(x=>x.hw===h.id).map(x=>x.athlete).concat(h.done||[]);
 
-function render(){pend=false;$('#logo').textContent=S.club;$('#gear').innerHTML=I('gear');
+function render(){pend=false;try{checkAwards()}catch(e){console.warn(e)}$('#logo').textContent=S.club;$('#gear').innerHTML=I('gear');
 const pendRm=isAdmin?(S.removals||[]).filter(x=>x.status==='pending').length+(S.incidents||[]).filter(x=>x.status==='submitted').length:0;const modes=ROLE==='parent'?[['athlete','Athlete']]:[['coach','Coach']].concat(isAdmin?[['athlete','Athlete view'],['admin','Admin'+(pendRm?`<span class="badge">${pendRm}</span>`:'')]]:[]);
 $('#seg').hidden=modes.length<2;$('#seg').innerHTML=modes.map(([k,l])=>`<button data-m="${k}" class="${k===mode?'on':''}">${l}</button>`).join('');
 $('#live').innerHTML=`<span class="whoami"><span><b>● </b>${esc(nm(myId))} · ${ROLE==='admin'?'Admin':ROLE==='coach'?'Coach':'Parent'}</span><button data-a="chgPw">Change password</button><button data-a="logout">Log out</button></span>`;
@@ -568,7 +574,7 @@ V.plans=()=>{const list=S.plans;
 return head('Lesson Plans','Grouped by class. Each plan is a run sheet: activity, time, and the activity description &amp; drills — rotational activities can hold several stations, each with its own drills.')+
 `<div class="grid" style="gap:12px;margin-bottom:22px"><button class="btn" data-a="editP">${I('plus')} Create Lesson Plan</button><button class="btn" data-a="prepWS" style="background:var(--grad);color:#111">${I('book')} Prep Worksheet (Terms 1–2)</button></div><div class="bar">${scopeBar()}<select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn ghost" data-t="sub">${I('print')} Substitute sheet</button></div>`+(plansByLevel(list)||'<div class="card empty">No plans yet.</div>')};
 
-const drillPick=()=>`<select class="sd"><option value="">+ Link a drill video…</option>${S.drills.map(d=>`<option value="${d.id}">${esc(d.name)}${d.event?' · '+esc(d.event):''}</option>`).join('')}</select>`;
+const drillPick=()=>`<select class="sd"><option value="">+ Link a drill from the library…</option>${S.drills.map(d=>`<option value="${d.id}">${esc(d.name)}${d.event?' · '+esc(d.event):''}${(d.tags||[]).length?' · #'+d.tags.map(esc).join(' #'):''}</option>`).join('')}</select><button type="button" class="btn ghost qd" data-a="qDrill">${I('up')} Upload new drill</button>`;
 const edChips=ids=>(ids||[]).map(id=>drill(id)?`<span class="chip p">${esc(drill(id).name)}<button type="button" data-a="rmDr" data-v="${id}" aria-label="Remove">×</button></span>`:'').join('');
 const rotRow=x=>`<div class="rot" data-drills="${esc(JSON.stringify(x.drills||[]))}"><input class="rn" placeholder="Station, e.g. Cartwheel line / Bridge kick-overs" value="${esc(x.n||'')}" aria-label="Rotation station"><button type="button" class="rx" data-a="rmRot" aria-label="Remove station">×</button><div class="rdr">${edChips(x.drills)}${drillPick()}</div></div>`;
 const stRow=r=>`<div class="sr" data-drills="${esc(JSON.stringify(r.drills||[]))}" data-skills="${esc(JSON.stringify(r.skills||[]))}"><input class="ra" placeholder="Activity, e.g. Stunt Station" value="${esc(r.a||'')}" aria-label="Activity"><input class="rm" type="number" min="0" value="${r.m??10}" aria-label="Minutes" title="Minutes"><button type="button" class="rx" data-a="rmRow" aria-label="Remove row">×</button><textarea class="rd" placeholder="Activity description & drills — what to teach, coaching cues, reps" aria-label="Description">${esc(r.desc||'')}</textarea><div class="rdr">${edChips(r.drills)}${drillPick()}</div><label class="rtog"><input type="checkbox" class="rr" ${r.rot?'checked':''}> Rotational activity — groups rotate through stations</label><div class="rots" ${r.rot?'':'hidden'}><label style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px">Rotate every <input class="re" type="number" min="1" value="${r.every||5}" style="width:80px;min-height:40px"> min</label><div class="rl">${(r.rot||[{n:'',drills:[]},{n:'',drills:[]},{n:'',drills:[]}]).map(rotRow).join('')}</div><button type="button" class="btn ghost" data-a="addRot" style="min-height:40px">${I('plus')} Add station</button></div></div>`;
@@ -614,12 +620,12 @@ const ex=S.plans.find(p=>p.prep&&p.prep.term===c.term&&p.prep.week===c.week&&p.l
 const n={id:ex?ex.id:uid(),by:ex?.by||ME(),title:`${c.level} — Term ${c.term} Week ${c.week}`,event:'Full practice',levels:[c.level],day:c.date?dow(c.date):dow(TODAY),repeat:false,date:c.date,start:c.start,prep:{term:c.term,week:c.week},kpi:W.kpi[c.week],learn:c.learn,rows,notes:'',assess:ex?.assess||'',aotd:ex?.aotd||''};
 ex?Object.assign(ex,n):S.plans.push(n);$('#dlg').close();lvF='All';tab='plans';render();toast('Lesson plan generated')};if(!$('#dlg').open)$('#dlg').showModal()}
 
-V.drills=()=>{const list=S.drills.filter(d=>(lvF==='All'||(d.levels||[]).includes(lvF))&&(d.name+' '+d.event+' '+d.desc).toLowerCase().includes(q.toLowerCase()));
-return head('Drill Library','Upload a video of each skill or drill, name it, and build the club’s library. Link drills to stations in your lesson plans.')+
-`<div class="bar"><div class="search">${I('search')}<input id="q" placeholder="Search drills" value="${esc(q)}"></div><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="editD">${I('plus')} Add Drill</button></div>`+
+V.drills=()=>{const list=S.drills.filter(d=>(lvF==='All'||(d.levels||[]).includes(lvF))&&(d.name+' '+d.event+' '+d.desc+' '+tagsOf(d).join(' ')).toLowerCase().includes(q.toLowerCase())&&dTags.every(t=>hasTag(d,t)));
+return head('Drill Library','Every drill coaches upload — here or straight from a lesson plan — lands in this shared library. Tag drills (e.g. Handstand, Level 1, Novice) and tap a tag to filter.')+
+`<div class="bar"><div class="search">${I('search')}<input id="q" placeholder="Search drills" value="${esc(q)}"></div><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="editD">${I('plus')} Add Drill</button></div>`+tagBar()+
 [...new Set([...S.events,...list.map(d=>d.event)])].map(e=>{const ds=list.filter(d=>d.event===e);return ds.length?`<div class="sec">${esc(e)} (${ds.length})</div><div class="grid">${ds.map(d=>`<div class="card">
 ${d.asset?`<button class="thumb" data-a="playD" data-id="${d.id}" aria-label="Play ${esc(d.name)}"><video src="${esc(vsrc(d))}${vsrc(d)?'#t=0.5':''}" preload="metadata" muted playsinline></video><div class="ov"><span>${I('play')}</span></div></button>`:isUrl(d.url)?`<a class="thumb" href="${esc(d.url)}" target="_blank" rel="noopener"><div class="ov"><span>${I('play')}</span></div></a>`:`<div class="thumb" style="cursor:default;background:var(--soft);color:var(--mute)">No video yet</div>`}
-<div class="ch"><div><b style="font-size:19px">${esc(d.name)}</b><p class="meta" style="margin:2px 0 6px">${(d.levels||[]).map(esc).join(', ')||'All levels'}</p></div><div class="acts"><button data-a="editD" data-id="${d.id}" aria-label="Edit">${I('edit')}</button><button data-a="delD" data-id="${d.id}" aria-label="Delete">${I('trash')}</button></div></div>
+<div class="ch"><div><b style="font-size:19px">${esc(d.name)}</b><p class="meta" style="margin:2px 0 6px">${(d.levels||[]).map(esc).join(', ')||'All levels'}</p>${tagChips(d)}</div><div class="acts"><button data-a="editD" data-id="${d.id}" aria-label="Edit">${I('edit')}</button><button data-a="delD" data-id="${d.id}" aria-label="Delete">${I('trash')}</button></div></div>
 ${d.desc?`<p style="margin:0;color:var(--mute)">${esc(d.desc)}</p>`:''}<p class="foot" style="margin:8px 0 0">Added by ${esc(nm(d.by))}</p></div>`).join('')}</div>`:''}).join('')||'<div class="card empty">No drills yet. Add your first one.</div>'};
 
 function videoField(x,label){return `<div><b>${label}</b><p class="foot" style="margin:4px 0 8px;font-style:normal">${assets||!LIVE?'Upload a video from your phone or computer (up to 50 MB — a short clip works best), or paste a link.':'Paste a link to the video (YouTube, Google Drive…). Only coaches and admins can upload.'}</p>
@@ -630,8 +636,8 @@ try{toast('Uploading video…');const r=await assets.upload(f);x.asset=r.id;retu
 function drillForm(d){d=d||{id:'',name:'',event:S.events[0],levels:[],desc:'',asset:'',url:''};
 $('#dlgBody').innerHTML=`<h2>${d.id?'Edit':'Add'} drill</h2><form class="form" id="df"><label>Drill name<input name="name" required value="${esc(d.name)}" placeholder="e.g. Thigh stand to lib"></label><label>Skill area<select name="event">${opts(S.events,d.event)}</select></label>
 <div><b>Teams</b> <span class="foot">(leave blank for all)</span><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="lv" value="${esc(l)}" ${(d.levels||[]).includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
-${videoField(d,'Reference video')}<label>Coaching points<textarea name="desc">${esc(d.desc)}</textarea></label><div class="bar"><button class="btn" id="dSave">Save drill</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
-$('#df').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...d,id:d.id||uid(),name:f.get('name').trim(),event:f.get('event'),levels:f.getAll('lv'),desc:f.get('desc'),by:d.by||ME()};
+${tagField(d.tags,'dTagsIn')}${videoField(d,'Reference video')}<label>Coaching points<textarea name="desc">${esc(d.desc)}</textarea></label><div class="bar"><button class="btn" id="dSave">Save drill</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
+$('#df').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...d,id:d.id||uid(),name:f.get('name').trim(),event:f.get('event'),levels:f.getAll('lv'),tags:parseTags(f.get('tags')),desc:f.get('desc'),by:d.by||ME()};
 $('#dSave').disabled=true;if(!await grabVideo(n)){$('#dSave').disabled=false;return}
 const i=S.drills.findIndex(x=>x.id===n.id);i>=0?S.drills[i]=n:S.drills.push(n);$('#dlg').close();render();toast('Drill saved')};$('#dlg').showModal()}
 function playVideo(x,title){$('#dlgBody').innerHTML=`<h2>${esc(title)}</h2>${x.asset?`<video src="${esc(vsrc(x))}" controls autoplay playsinline></video>`:''}${!x.asset&&isUrl(x.url)?`<p><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${I('play')} Open video</a></p>`:''}${x.desc?`<p>${esc(x.desc)}</p>`:''}<div class="bar" style="margin-top:12px"><button class="btn ghost" data-a="close">Close</button></div>`;$('#dlg').showModal()}
@@ -1066,7 +1072,7 @@ else return;render()});
 
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
-function navCoach(){const g=grpOf(tab);return CG.map(x=>`<button class="tile gsec ${x===g?'on':''}" data-g="${x.k}">${I(x.ic)}<span class="lg">${x.l}</span><span class="sm">${x.s}</span></button>`+(x===g&&x.t.length>1?`<div class="subt">${x.t.map(([k,l])=>`<button class="stab ${k===tab?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>`:'')).join('')}
+function navCoach(){const g=grpOf(tab);return CG.map(x=>`<button class="tile gsec ${x===g?'on':''}" data-g="${x.k}">${I(x.ic)}<span class="lg">${x.l}</span>${x.k==='hub'&&unreadAlerts().length?`<span class="badge">${unreadAlerts().length}</span>`:''}<span class="sm">${x.s}</span></button>`+(x===g&&x.t.length>1?`<div class="subt">${x.t.map(([k,l])=>`<button class="stab ${k===tab?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>`:'')).join('')}
 
 /* ----- 1 · Athletes: contacts, homework & workouts ----- */
 const telL=p=>p?`<a href="tel:${esc(String(p).replace(/[^0-9+]/g,''))}">${esc(p)}</a>`:'';
@@ -1374,6 +1380,86 @@ XA.k8Brief=async()=>{const s=k8();if(!s)return true;const txt=await k8BriefText(
 $('#dlgBody').innerHTML=`<h2>Producer brief</h2><p class="sub">Everything a music producer needs: tempo, each section’s 8-counts and timings, the music parts with links, and your notes. Copy it into an email or print it.</p><textarea id="briefTxt" rows="16" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace">${esc(txt)}</textarea><div class="bar" style="margin-top:10px"><button class="btn" data-a="k8BriefCopy">Copy</button><button class="btn ghost" data-a="k8BriefMail">Email it</button><button class="btn ghost" data-a="close">Close</button></div>`;$('#dlg').showModal();return true};
 XA.k8BriefCopy=()=>{navigator.clipboard.writeText($('#briefTxt').value).then(()=>toast('Copied — paste it into your email'),()=>toast('Copy was blocked'));return true};
 XA.k8BriefMail=()=>{const s=k8();const body=$('#briefTxt').value;const href='mailto:?subject='+encodeURIComponent('Music brief: '+(s?s.title+' — '+s.team:''))+'&body='+encodeURIComponent(body.length>1800?body.slice(0,1800)+'\n… (too long for an email link — use Copy and paste the full brief)':body);location.href=href;return true};
+/* ---------- admin → coach notices ---------- */
+Object.assign(P,{bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',award:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>'});
+ADT.splice(2,0,['cnotice','Coach Notices','bell']);
+const alertFor=(x,u)=>x.to==='all'||x.to==='coach:'+u||(String(x.to).startsWith('team:')&&teamCoaches(x.to.slice(5)).includes(u));
+const myAlerts=()=>S.alerts.filter(x=>x.by!==ME()&&alertFor(x,ME())).sort((a,b)=>(b.at||0)-(a.at||0));
+const unreadAlerts=()=>myAlerts().filter(x=>!(x.ack||{})[ME()]);
+const toLabel=t=>t==='all'?'All coaches':String(t).startsWith('team:')?'Coaches of '+t.slice(5):'Just '+nm(String(t).slice(6));
+function alertCard(x,mine){const read=(x.ack||{})[ME()];return `<div class="card alertc ${x.pri==='urgent'?'urg':''} ${read?'read':''}"><div class="ch"><div><p class="meta" style="margin:0 0 4px">${x.pri==='urgent'?'<b style="color:var(--bad)">Urgent · </b>':''}From ${esc(nm(x.by))} · ${new Date(x.at).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p><b style="font-size:18px">${esc(x.t)}</b></div>${mine&&!read?`<button class="btn sm" data-a="ackAl" data-id="${x.id}">${I('check')} Got it</button>`:mine?'<span class="chip ok">Read</span>':''}</div>${x.body?`<p style="margin:8px 0 0;white-space:pre-line">${esc(x.body)}</p>`:''}</div>`}
+function alertsHub(){const un=unreadAlerts();const rd=myAlerts().filter(x=>(x.ack||{})[ME()]).slice(0,3);if(!un.length&&!rd.length)return '';
+return `<div class="sec" style="margin-top:4px">${I('bell')} Notices from admin${un.length?` (${un.length} new)`:''}</div>${un.map(x=>alertCard(x,true)).join('')}${rd.length?`<details class="card"><summary style="cursor:pointer;font-weight:600">Earlier notices</summary>${rd.map(x=>alertCard(x,true)).join('')}</details>`:''}`}
+{const _hub=V.hub;V.hub=()=>{const h=_hub();const i=h.indexOf('</p>');return i<0?alertsHub()+h:h.slice(0,i+4)+alertsHub()+h.slice(i+4)}}
+V.cnotice=()=>{const cs=coachList();const list=S.alerts.slice().sort((a,b)=>(b.at||0)-(a.at||0));
+return head('Coach Notices','Let coaches know about issues — a schedule change, a parent concern, a safety reminder. It shows at the top of their Coach Hub until they tap “Got it”, and you can see who has read it.')+
+`<div class="card form"><label>Subject<input id="alT" placeholder="e.g. Gym closed Saturday — floor repairs"></label><label>Message<textarea id="alB" rows="3" placeholder="Details, what coaches need to do"></textarea></label>
+<div class="bar" style="margin:0"><label style="flex:1">Send to<select id="alTo"><option value="all">All coaches</option><optgroup label="Coaches of a class">${S.levels.map(l=>`<option value="team:${esc(l)}">${esc(l)}</option>`).join('')}</optgroup><optgroup label="One coach">${cs.filter(c=>c!==ME()).map(c=>`<option value="coach:${c}">${esc(nm(c))}</option>`).join('')}</optgroup></select></label><div class="checks"><label><input type="checkbox" id="alU"> Urgent</label></div></div>
+<button class="btn" data-a="sendAl">${I('bell')} Send notice</button></div>`+
+(list.map(x=>{const who=cs.filter(c=>alertFor(x,c)&&c!==x.by);const r=who.filter(c=>(x.ack||{})[c]);
+return `<div class="card ${x.pri==='urgent'?'alertc urg':''}"><div class="ch"><div><p class="meta" style="margin:0 0 4px">${x.pri==='urgent'?'<b style="color:var(--bad)">Urgent · </b>':''}${esc(toLabel(x.to))} · ${new Date(x.at).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p><b style="font-size:18px">${esc(x.t)}</b></div><div class="acts"><button data-a="delAl" data-id="${x.id}" aria-label="Delete notice">${I('trash')}</button></div></div>${x.body?`<p style="margin:8px 0;white-space:pre-line">${esc(x.body)}</p>`:''}
+<p class="foot" style="font-style:normal;margin:6px 0 0"><b>Read by ${r.length} of ${who.length}</b>${who.length?': '+who.map(c=>`<span style="${(x.ack||{})[c]?'color:var(--ok)':''}">${(x.ack||{})[c]?'✓ ':''}${esc(nm(c))}</span>`).join(', '):' — no coaches assigned to that class yet'}</p></div>`}).join('')||'<div class="card empty">No notices sent yet.</div>')};
+XA.sendAl=()=>{const t=($('#alT').value||'').trim();if(!t){toast('Add a subject');return true}S.alerts.push({id:uid(),t,body:$('#alB').value.trim(),to:$('#alTo').value,pri:$('#alU').checked?'urgent':'normal',by:ME(),at:Date.now(),ack:{}});toast('Notice sent to '+toLabel($('#alTo').value).replace(/^Just /,''))};
+XA.ackAl=(b,id)=>{const x=S.alerts.find(a=>a.id===id);if(x){x.ack={...(x.ack||{}),[ME()]:Date.now()}}};
+XA.delAl=(b,id)=>{confirmBox('Delete this notice?','doDelAl',id);return true};
+XA.doDelAl=(b,id)=>{S.alerts=S.alerts.filter(x=>x.id!==id);$('#dlg').close()};
+
+/* ---------- drill tags ---------- */
+let dTags=[];
+const normTag=t=>String(t||'').trim().replace(/\s+/g,' ').slice(0,40);
+const parseTags=v=>{const out=[];String(v||'').split(',').map(normTag).filter(Boolean).forEach(t=>{if(!out.some(o=>o.toLowerCase()===t.toLowerCase()))out.push(t)});return out};
+const tagsOf=d=>d.tags||[];
+const hasTag=(d,t)=>tagsOf(d).some(x=>x.toLowerCase()===t.toLowerCase());
+const allTags=()=>{const c={};S.drills.forEach(d=>tagsOf(d).forEach(t=>{const k=t.toLowerCase();c[k]=c[k]||{t,n:0};c[k].n++}));return Object.values(c).sort((a,b)=>b.n-a.n||a.t.localeCompare(b.t))};
+const tagSuggest=()=>{const s=new Set(allTags().map(x=>x.t));[...SL(),'Novice','Intermediate','Advanced','Handstand','Cartwheel','Round off','Bridge','Walkover','Back handspring','Back tuck','Flexibility','Conditioning','Spotting',...S.events,...S.levels].forEach(x=>s.add(x));return [...s]};
+const tagChips=d=>tagsOf(d).length?`<div class="chips" style="margin:0 0 6px">${tagsOf(d).map(t=>`<button class="chip tagc ${dTags.some(x=>x.toLowerCase()===t.toLowerCase())?'on':''}" data-a="dTag" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:'';
+function tagBar(){const at=allTags();if(!at.length)return '';return `<div class="tagbar"><span class="foot" style="font-style:normal">${I('tag')} Filter by tag:</span>${at.slice(0,30).map(x=>`<button class="chip tagc ${dTags.some(t=>t.toLowerCase()===x.t.toLowerCase())?'on':''}" data-a="dTag" data-v="${esc(x.t)}">#${esc(x.t)} <span>${x.n}</span></button>`).join('')}${dTags.length?`<button class="linkbtn" data-a="dTagClr">Clear</button>`:''}</div>`}
+XA.dTag=b=>{const t=b.dataset.v;const i=dTags.findIndex(x=>x.toLowerCase()===t.toLowerCase());i>=0?dTags.splice(i,1):dTags.push(t);if(tab!=='drills')tab='drills'};
+XA.dTagClr=()=>{dTags=[]};
+function tagField(cur,id){const sug=tagSuggest();return `<label>Tags <span class="foot">(separate with commas — e.g. Handstand, Level 1, Novice)</span><input name="tags" id="${id}" value="${esc((cur||[]).join(', '))}" autocomplete="off"></label><div class="chips tagsug">${sug.slice(0,40).map(t=>`<button type="button" class="chip" data-addtag="${esc(t)}" data-for="${id}">+ ${esc(t)}</button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-addtag]');if(!b)return;const inp=document.getElementById(b.dataset.for);if(!inp)return;const cur=parseTags(inp.value);if(!cur.some(x=>x.toLowerCase()===b.dataset.addtag.toLowerCase()))cur.push(b.dataset.addtag);inp.value=cur.join(', ');b.remove()});
+
+/* ---------- upload a drill straight from a lesson plan ---------- */
+if(!$('#dlg2')){const d2=document.createElement('dialog');d2.id='dlg2';d2.innerHTML='<div id="dlg2Body"></div>';document.body.appendChild(d2)}
+let qHold=null;
+XA.qDrill=b=>{qHold=holder(b);const lv=$$('#dlg input[type=checkbox]:checked').map(x=>x.value).filter(v=>S.levels.includes(v));const act=qHold&&(qHold.querySelector(':scope > .rn')||qHold.querySelector(':scope > .ra'));
+$('#dlg2Body').innerHTML=`<h2>Upload a new drill</h2><p class="sub">It’s added to this plan and saved to the shared Drill Library so every coach can use it.</p><form class="form" id="qdf"><label>Drill name<input name="name" required value="${esc(act&&act.value||'')}" placeholder="e.g. Handstand against wall"></label><label>Skill area<select name="event">${opts(S.events,S.events[0])}</select></label>
+${tagField(lv,'qTags')}
+<div><b>Video</b><p class="foot" style="margin:4px 0 8px;font-style:normal">${assets?'Upload a clip (up to 50 MB) or paste a link.':'Paste a link to the video.'}</p>${assets?`<input type="file" id="qFile" accept="video/*">`:''}<input id="qUrl" placeholder="or https://… link" style="width:100%;margin-top:8px"></div>
+<label>Coaching points<textarea name="desc"></textarea></label><div class="bar"><button class="btn" id="qSave">Save drill</button><button type="button" class="btn ghost" data-a="close2">Cancel</button></div></form>`;
+$('#qdf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={id:uid(),name:f.get('name').trim(),event:f.get('event'),levels:lv,tags:parseTags(f.get('tags')),desc:f.get('desc'),by:ME(),at:Date.now()};
+const file=$('#qFile')&&$('#qFile').files[0];const url=($('#qUrl').value||'').trim();if(url&&isUrl(url))n.url=url;
+if(file){if(file.size>50*1024*1024)return toast('That video is over 50 MB — trim it or use a link');$('#qSave').disabled=true;try{toast('Uploading video…');n.asset=(await assets.upload(file)).id}catch(err){$('#qSave').disabled=false;return toast('Upload failed — try a smaller file or a link')}}
+S.drills.push(n);save();if(qHold&&document.body.contains(qHold)){const ids=JSON.parse(qHold.dataset.drills||'[]');ids.push(n.id);qHold.dataset.drills=JSON.stringify(ids);qHold.querySelector(':scope > .rdr').innerHTML=edChips(ids)+drillPick()}
+$('#dlg2').close();toast('Drill saved to the library and added to this plan')};$('#dlg2').showModal();return true};
+XA.close2=()=>{$('#dlg2').close();return true};
+
+/* ---------- level certificates & move-up alerts ---------- */
+const awardId=(aid,l)=>(aid+'~'+l).replace(/[^A-Za-z0-9_.~:@+-]/g,'_').slice(0,190);
+function checkAwards(){if(!(ROLE==='admin'||ROLE==='coach')||!cfgLoaded)return 0;let n=0;
+for(const a of S.athletes)for(const l of SL()){const sk=(S.skillLevels||{})[l]||[];if(!sk.length)continue;if(!sk.every(k=>(+(a.progress||{})[k]||0)>=100))continue;const id=awardId(a.id,l);if(S.awards.some(x=>x.id===id))continue;
+S.awards.push({id,athlete:a.id,level:l,skills:sk.slice(),at:Date.now(),by:ME()});const rid='mu~'+id;if(!S.removals.some(x=>x.id===rid))S.removals.push({id:rid,kind:'report',category:'Ready to move up',athlete:a.id,cls:cls(a).join(', '),note:`${a.name} is Competent in every ${l} tumble skill. A certificate has been issued — please look at moving them up.`,urgent:false,by:ME(),at:Date.now(),status:'pending'});n++;
+toast(`🏅 ${a.name} completed ${l} — certificate issued and admin notified`)}return n}
+function certHtml(w){const a=S.athletes.find(x=>x.id===w.athlete)||{name:'Athlete'};const d=new Date(w.at).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Certificate — ${esc(a.name)}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet"><style>
+@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f3f1ec;display:grid;place-items:center;min-height:100vh}
+.c{width:297mm;height:210mm;background:#fff;position:relative;padding:22mm 26mm;display:flex;flex-direction:column;align-items:center;text-align:center;color:#141414}
+.c:before{content:'';position:absolute;inset:9mm;border:2px solid #b8932b;pointer-events:none}.c:after{content:'';position:absolute;inset:12mm;border:1px solid #141414;pointer-events:none}
+.club{font:800 15px Inter;letter-spacing:.35em}.rule{width:60px;height:3px;background:#b8932b;margin:10px auto 26px}
+h1{font:800 46px Inter;margin:0;letter-spacing:-.01em}.sub{font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:#777;margin:10px 0 28px}
+.name{font:800 54px Inter;margin:6px 0 4px;border-bottom:2px solid #b8932b;padding:0 30px 6px}.txt{font-size:18px;margin:18px 0 6px;max-width:190mm}
+.sk{font-size:12.5px;color:#555;max-width:210mm;line-height:1.6}.foot{margin-top:auto;display:flex;justify-content:space-between;width:100%;font-size:13px;color:#555}
+.foot div{border-top:1px solid #141414;padding-top:6px;min-width:60mm}.medal{font-size:40px;color:#b8932b;margin-bottom:6px}
+.pb{position:fixed;top:12px;right:12px;font:600 14px Inter;padding:10px 18px;border-radius:99px;border:0;background:#141414;color:#fff;cursor:pointer}@media print{.pb{display:none}body{background:#fff}}
+</style></head><body><button class="pb" onclick="print()">Print / save as PDF</button><div class="c"><div class="club">${esc(S.club)}</div><div class="rule"></div><div class="medal">★</div><h1>Certificate of Achievement</h1><div class="sub">${esc(w.level)} Tumbling</div><div style="font-size:15px;color:#777">This certifies that</div><div class="name">${esc(a.name)}</div>
+<div class="txt">has shown they are <b>competent in every ${esc(w.level)} tumble skill</b>. Congratulations — amazing work!</div><div class="sk">${(w.skills||[]).map(esc).join(' · ')}</div>
+<div class="foot"><div>${d}</div><div>Head Coach</div></div></div></body></html>`}
+XA.viewCert=(b,id)=>{const w=S.awards.find(x=>x.id===id);if(!w)return true;const blob=new Blob([certHtml(w)],{type:'text/html'});const u=URL.createObjectURL(blob);const win=window.open(u,'_blank');if(!win){location.href=u}return true};
+function awardsList(ws,showWho){return ws.map(w=>{const a=S.athletes.find(x=>x.id===w.athlete);return `<div class="mini" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${I('award')} <b>${showWho?esc(a?a.name:'Former athlete')+' · ':''}${esc(w.level)} Tumbling</b> <span class="foot" style="font-style:normal">· ${nice(iso(w.at))}</span></span><button class="btn ghost sm" data-a="viewCert" data-id="${w.id}">View certificate</button></div>`}).join('')}
+{const _pr=V.progress;V.progress=()=>{const h=_pr();const vt=viewTeams();const ws=S.awards.filter(w=>{const a=S.athletes.find(x=>x.id===w.athlete);return a&&cls(a).some(c=>vt.includes(c))}).sort((a,b)=>b.at-a.at).slice(0,12);
+const box=`<div class="card"><h2>${I('award')} Certificates</h2><p class="sub" style="margin-bottom:6px">When an athlete is marked <b>Competent</b> in every skill of a level, a certificate is created automatically and admin gets a “Ready to move up” follow-up.</p>${awardsList(ws,true)||'<p class="foot">None yet.</p>'}</div>`;
+const i=h.indexOf('<div class="bar">');return i<0?h+box:h.slice(0,i)+box+h.slice(i)}}
+{const _ap=V.aprof;V.aprof=()=>{const h=_ap();const a=me();if(!a)return h;const ws=S.awards.filter(w=>w.athlete===a.id).sort((x,y)=>y.at-x.at);return h+(ws.length?`<div class="card"><h2>${I('award')} Certificates</h2>${awardsList(ws,false)}</div>`:'')}}
 /* ---------- Users & Logins (admin) ---------- */
 let uQ='',uRole='All';
 const genPw=()=>{const w=['Gold','Flip','Jump','Star','Cheer','Bright','Tumble','Spark','Shine','Glow'];const n=()=>Math.floor(Math.random()*90+10);return w[Math.floor(Math.random()*w.length)]+w[Math.floor(Math.random()*w.length)].toLowerCase()+n()+n()};
@@ -1431,7 +1517,7 @@ const {error}=await sb.auth.updateUser({password:f.get('p')});if(error){$('#pErr
 await sb.rpc('password_changed');if(PROFILE)PROFILE.must_change=false;toast('Password saved');if(first)enterApp();else{AUTH.hidden=true;APP.hidden=false}}}
 
 /* ---------- data ---------- */
-const parentSees=(c,id,d)=>{const mine=(PROFILE&&PROFILE.athlete_ids)||[];if(c==='athletes')return mine.includes(id);if(['injuries','absences','hwdone'].includes(c))return mine.includes(d.athlete);if(c==='incidents')return mine.includes(d.athlete)&&d.status==='approved';return ['seasons','drills','homework'].includes(c)};
+const parentSees=(c,id,d)=>{const mine=(PROFILE&&PROFILE.athlete_ids)||[];if(c==='athletes')return mine.includes(id);if(['injuries','absences','hwdone','awards'].includes(c))return mine.includes(d.athlete);if(c==='incidents')return mine.includes(d.athlete)&&d.status==='approved';return ['seasons','drills','homework'].includes(c)};
 function applyRow(c,id,data,del){if(c==='config'){if(id!=='main')return;cfgLoaded=true;if(del||!data)return;const x=data;Object.assign(S,JSON.parse(JSON.stringify({club:x.club||CFG0.club,levels:x.levels||CFG0.levels,prep:x.prep||CFG0.prep,events:x.events||CFG0.events,positions:x.positions||CFG0.positions,skillLevels:x.skillLevels||CFG0.skillLevels,classSkill:x.classSkill||CFG0.classSkill,classInfo:x.classInfo||{},focus:x.focus||CFG0.focus,coaches:x.coaches||[]})));cfgShadow=JSON.stringify(cfgBody());return}
 if(!SPEC[c])return;if(ROLE==='parent'&&!del&&!parentSees(c,id,data))return;if(SPEC[c]==='map'){if(del){delete S[c][id];delete shadow[c][id]}else{S[c][id]=JSON.parse(JSON.stringify(data.v));shadow[c][id]=JSON.stringify(data)}return}
 const i=S[c].findIndex(o=>o.id===id);if(del){if(i>=0)S[c].splice(i,1);delete shadow[c][id];return}const o=JSON.parse(JSON.stringify(data));o.id=o.id||id;i>=0?S[c][i]=o:S[c].push(o);shadow[c][id]=JSON.stringify(data)}

@@ -72,7 +72,7 @@ language sql stable security definer set search_path = public as $$
     when col in ('config','seasons','drills') then true
     when col = 'homework' then true
     when col = 'athletes' then rid = any(public.my_athletes())
-    when col in ('injuries','absences','hwdone') then d->>'athlete' = any(public.my_athletes())
+    when col in ('injuries','absences','hwdone','awards') then d->>'athlete' = any(public.my_athletes())
     when col = 'incidents' then d->>'athlete' = any(public.my_athletes()) and d->>'status' = 'approved'
     else false
   end
