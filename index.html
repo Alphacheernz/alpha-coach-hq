@@ -314,7 +314,7 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .fmd .nmb{border:0;background:none;text-align:left;font:14px Inter;color:var(--ink);cursor:pointer;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fmd input{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font:600 13px Inter;text-align:center;background:var(--card);color:var(--ink);width:100%}
 .fmside .form{display:grid;gap:4px;margin-bottom:8px}
-.fmmini{width:100%;height:auto;display:block;border-radius:10px}
+.fmbox{fill:rgba(201,162,39,.12);stroke:#c9a227;stroke-width:2;stroke-dasharray:8 6}#stage{cursor:crosshair}.fmsel{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 12px;margin:0 0 8px;border-radius:12px;background:var(--soft)}.fmmini{width:100%;height:auto;display:block;border-radius:10px}
 @media print{header,#tiles,.noprint,.live,#seg,#toast{display:none!important}.app{display:block!important}body{background:#fff;color:#000}.card{box-shadow:none!important;border:1px solid #ddd;break-inside:avoid}}
 /* music */
 .ytbox{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.ytbox iframe,.ytbox #ytp{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -1179,7 +1179,7 @@ XA.k8Row=b=>{const s=k8open();if(!s)return true;s.secs[+b.dataset.v].rows.push(k
 XA.k8RowDel=b=>{const s=k8open();if(!s)return true;const sec=s.secs[+b.dataset.v];sec.rows.splice(+b.dataset.d,1);if(!sec.rows.length)sec.rows.push(k8row());k8touch(s)};
 
 /* ----- 4 · Choreography: formations / movement planner ----- */
-let FM={id:'',fr:0,sel:'',paths:true,snap:true};let FMbusy=false,FMraf=0,drag=null;
+let FM={id:'',fr:0,ms:[],paths:true,snap:true};let FMbusy=false,FMraf=0,drag=null;
 const fm=()=>S.forms.find(x=>x.id===FM.id);
 const FCOL=['#c9a227','#1f1d2b','#d9479f','#2f7de1','#1f9d55','#e0603a','#7b4fd6','#8a8a8a'];
 const POSCOL={'Flyer':0,'Main Base':1,'Side Base':1,'Back Spot':3,'Front Spot':4,'Tumbler':5};
@@ -1192,7 +1192,7 @@ function fmPos(f,i,d){for(let k=Math.min(i,f.frames.length-1);k>=0;k--){const p=
 function fmStage(f){const i=FM.fr;let g='';for(let k=1;k<9;k++)g+=`<line x1="${k*100}" y1="0" x2="${k*100}" y2="${MH}" class="ml"/>`;for(let k=1;k<7;k++)g+=`<line x1="0" y1="${k*100}" x2="${MW}" y2="${k*100}" class="ml2"/>`;
 const nums=[...Array(9)].map((_,k)=>`<text x="${k*100+50}" y="${MH+32}" class="mn${k===4?' c':''}">${k+1}</text>`).join('');
 let paths='';if(FM.paths&&i>0)f.dancers.forEach(d=>{const a=fmPos(f,i-1,d),b=fmPos(f,i,d);if(Math.hypot(a[0]-b[0],a[1]-b[1])>30){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;paths+=`<circle cx="${a[0]}" cy="${a[1]}" r="22" class="gh"/><line x1="${a[0]}" y1="${a[1]}" x2="${(b[0]-ux*30).toFixed(1)}" y2="${(b[1]-uy*30).toFixed(1)}" class="fp" marker-end="url(#ar)"/>`}});
-const ds=f.dancers.map(d=>{const p=fmPos(f,i,d);const c=d.c||0;return `<g class="dn${FM.sel===d.id?' sel':''}" data-dn="${d.id}" transform="translate(${p[0]} ${p[1]})"><circle r="27" fill="${FCOL[c]}"/><text dy="7" fill="${c===0?'#1f1d2b':'#fff'}">${esc(dLab(d))}</text></g>`}).join('');
+const ds=f.dancers.map(d=>{const p=fmPos(f,i,d);const c=d.c||0;return `<g class="dn${fmIsSel(d.id)?' sel':''}" data-dn="${d.id}" transform="translate(${p[0]} ${p[1]})"><circle r="27" fill="${FCOL[c]}"/><text dy="7" fill="${c===0?'#1f1d2b':'#fff'}">${esc(dLab(d))}</text></g>`}).join('');
 return `<svg id="stage" viewBox="-10 -10 ${MW+20} ${MH+66}" role="img" aria-label="Cheer mat with ${f.dancers.length} athletes"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="arh"/></marker></defs><rect x="0" y="0" width="${MW}" height="${MH}" rx="8" class="mat"/>${g}<line x1="450" y1="0" x2="450" y2="${MH}" class="mc"/>${nums}<text x="${MW/2}" y="${MH+56}" class="mf">FRONT · JUDGES</text>${paths}${ds}</svg>`}
 function fmMini(f){return `<svg viewBox="0 0 ${MW} ${MH}" class="fmmini" aria-hidden="true"><rect width="${MW}" height="${MH}" rx="12" class="mat"/>${f.dancers.map(d=>{const p=fmPos(f,0,d);return `<circle cx="${p[0]}" cy="${p[1]}" r="26" fill="${FCOL[d.c||0]}"/>`}).join('')}</svg>`}
 V.forms=()=>{const f=fm();if(f)return fmEdit(f);FM.id='';const list=S.forms.filter(x=>lvF==='All'||x.team===lvF).sort((a,b)=>(b.up||0)-(a.up||0));
@@ -1200,12 +1200,12 @@ return head('Formations','Plan where every athlete stands and how they travel be
 `<div class="bar"><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="fmNew">${I('plus')} New formation set</button></div>`+
 (list.length?`<div class="grid">${list.map(x=>`<button class="card k8card" data-a="fmOpen" data-id="${x.id}">${fmMini(x)}<b style="font-size:19px;display:block;margin-top:10px">${esc(x.title)}</b><span class="meta">${esc(x.team)} · ${x.dancers.length} athletes · ${x.frames.length} formation${x.frames.length===1?'':'s'}</span></button>`).join('')}</div>`:'<div class="card empty">No formation sets yet. Start one and your team’s athletes are added for you.</div>')};
 function fmEdit(f){if(FM.fr>=f.frames.length)FM.fr=f.frames.length-1;const fr=f.frames[FM.fr];
-return `<div class="bar noprint" style="margin-bottom:6px"><button class="btn ghost" data-a="fmBack">← All formation sets</button></div><h1>${esc(f.title)}</h1><p class="sub">${esc(f.team)} · ${f.dancers.length} athletes. Drag athletes into place, add the next formation, then press Play. Tap an athlete to highlight them.</p>
+return `<div class="bar noprint" style="margin-bottom:6px"><button class="btn ghost" data-a="fmBack">← All formation sets</button></div><h1>${esc(f.title)}</h1><p class="sub">${esc(f.team)} · ${f.dancers.length} athletes. Drag athletes into place, add the next formation, then press Play. To move several at once, drag a box around them on an empty part of the mat, then drag any one of them.</p>
 <div class="frs">${f.frames.map((x,k)=>`<button class="${k===FM.fr?'on':''}" data-a="fmGo" data-v="${k}"><b>${k+1}</b> ${esc(x.n)}<span>${k?(x.counts||8)+' cts':'start'}</span></button>`).join('')}<button class="add" data-a="fmAddFr">${I('plus')} Next formation</button></div>
-<div class="fmwrap"><div class="card fmstage"><div class="fmbar"><button class="btn" id="fmPlayBtn" data-a="fmPlay">${I('play')} Play</button><span id="fmCt" class="fmct">${FM.fr+1}. ${esc(fr.n)}</span><span class="fmopts"><label>Tempo <input type="number" min="60" max="220" value="${f.bpm||144}" data-fm="bpm" aria-label="Tempo in beats per minute"> bpm</label><label><input type="checkbox" data-fm="paths" ${FM.paths?'checked':''}> Paths</label><label><input type="checkbox" data-fm="snap" ${FM.snap?'checked':''}> Snap</label></span></div>${fmStage(f)}</div>
+<div class="fmwrap"><div class="card fmstage"><div class="fmbar"><button class="btn" id="fmPlayBtn" data-a="fmPlay">${I('play')} Play</button><span id="fmCt" class="fmct">${FM.fr+1}. ${esc(fr.n)}</span><span class="fmopts"><label>Tempo <input type="number" min="60" max="220" value="${f.bpm||144}" data-fm="bpm" aria-label="Tempo in beats per minute"> bpm</label><label><input type="checkbox" data-fm="paths" ${FM.paths?'checked':''}> Paths</label><label><input type="checkbox" data-fm="snap" ${FM.snap?'checked':''}> Snap</label></span></div>${fmSelBar(f)}${fmStage(f)}</div>
 <div class="card fmside"><h2>Formation ${FM.fr+1}</h2><label class="form">Name<input data-fm="frn" value="${esc(fr.n)}"></label>${FM.fr?`<label class="form">Counts to move here<input type="number" min="1" max="64" data-fm="frc" value="${fr.counts||8}"></label>`:''}<label class="form">Notes<textarea data-fm="frnote" rows="2" placeholder="e.g. Flyers load on 5">${esc(fr.note||'')}</textarea></label>
 <div class="bar"><button class="btn ghost sm" data-a="fmMvFr" data-v="-1" ${FM.fr?'':'disabled'}>← Move</button><button class="btn ghost sm" data-a="fmMvFr" data-v="1" ${FM.fr<f.frames.length-1?'':'disabled'}>Move →</button>${f.frames.length>1?`<button class="btn ghost sm" data-a="fmDelFr">Delete</button>`:''}</div>
-<h2 style="margin-top:16px">Athletes</h2>${f.dancers.map(d=>`<div class="fmd${FM.sel===d.id?' on':''}"><button class="dot" data-a="fmCol" data-id="${d.id}" style="background:${FCOL[d.c||0]}" aria-label="Change ${esc(dName(d))}’s colour"></button><button class="nmb" data-a="fmSel" data-id="${d.id}">${esc(dName(d))}</button><input data-fm="dl" data-id="${d.id}" value="${esc(dLab(d))}" maxlength="3" aria-label="${esc(dName(d))}’s label on the mat"><button class="k8x" data-a="fmRmD" data-id="${d.id}" aria-label="Remove ${esc(dName(d))}">${I('trash')}</button></div>`).join('')||'<p class="foot">No athletes yet.</p>'}
+<h2 style="margin-top:16px">Athletes</h2>${f.dancers.map(d=>`<div class="fmd${fmIsSel(d.id)?' on':''}"><button class="dot" data-a="fmCol" data-id="${d.id}" style="background:${FCOL[d.c||0]}" aria-label="Change ${esc(dName(d))}’s colour"></button><button class="nmb" data-a="fmSel" data-id="${d.id}">${esc(dName(d))}</button><input data-fm="dl" data-id="${d.id}" value="${esc(dLab(d))}" maxlength="3" aria-label="${esc(dName(d))}’s label on the mat"><button class="k8x" data-a="fmRmD" data-id="${d.id}" aria-label="Remove ${esc(dName(d))}">${I('trash')}</button></div>`).join('')||'<p class="foot">No athletes yet.</p>'}
 <label class="form" style="margin-top:10px">Add athlete<select id="fmAddSel"><option value="">Choose…</option>${S.athletes.filter(a=>!f.dancers.some(d=>d.aid===a.id)).sort((a,b)=>(inC(b,f.team)-inC(a,f.team))||a.name.localeCompare(b.name)).map(a=>`<option value="${a.id}">${esc(a.name)}${inC(a,f.team)?'':' — '+esc(cls(a)[0]||'')}</option>`).join('')}<option value="_x">Someone else (type a name)…</option></select></label>
 <p class="foot">Tap a colour dot to change it — say gold for flyers and black for bases.</p>
 <div class="bar"><button class="btn ghost sm" data-a="fmRen">Rename set</button><button class="btn ghost sm" data-a="fmDel">Delete set</button></div></div></div>`}
@@ -1215,16 +1215,16 @@ $('#dlgBody').innerHTML=`<h2>${nw?'New formation set':'Rename formation set'}</h
 $('#fmf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);if(!nw){x.title=f.get('t').trim();x.team=f.get('team');fmTouch(x);$('#dlg').close();render();return}
 const team=f.get('team');const as=f.get('roster')?S.athletes.filter(a=>inC(a,team)).sort((a,b)=>a.name.localeCompare(b.name)):[];
 const o={id:uid(),title:f.get('t').trim(),team,bpm:144,dancers:as.map(a=>({id:uid(),aid:a.id,c:POSCOL[(a.pos||[])[0]]??1})),frames:[{id:uid(),n:'Opening',p:{}}],by:ME()};
-o.dancers.forEach(d=>o.frames[0].p[d.id]=defPos(o,d));fmTouch(o);S.forms.push(o);FM={...FM,id:o.id,fr:0,sel:''};$('#dlg').close();render()};$('#dlg').showModal()}
+o.dancers.forEach(d=>o.frames[0].p[d.id]=defPos(o,d));fmTouch(o);S.forms.push(o);FM={...FM,id:o.id,fr:0,ms:[]};$('#dlg').close();render()};$('#dlg').showModal()}
 function fmStop(go){cancelAnimationFrame(FMraf);FMraf=0;FMbusy=false;if(go!==false)render()}
 XA.fmNew=()=>{fmForm();return true};
-XA.fmOpen=(b,id)=>{FM={...FM,id,fr:0,sel:''}};
+XA.fmOpen=(b,id)=>{FM={...FM,id,fr:0,ms:[]}};
 XA.fmBack=()=>{FM.id=''};
 XA.fmRen=()=>{const f=fm();if(f)fmForm(f);return true};
 XA.fmDel=()=>{const f=fm();if(f)confirmBox('Delete “'+esc(f.title)+'”?','doFmDel',f.id);return true};
 XA.doFmDel=(b,id)=>{S.forms=S.forms.filter(x=>x.id!==id);FM.id='';$('#dlg').close()};
 XA.fmGo=b=>{FM.fr=+b.dataset.v};
-XA.fmSel=(b,id)=>{FM.sel=FM.sel===id?'':id};
+XA.fmSel=(b,id)=>{fmToggle(id,true)};XA.fmClrSel=()=>{FM.ms=[]};XA.fmAlign=b=>fmArrange(b.dataset.v);
 XA.fmCol=(b,id)=>{const f=fm();const d=f&&f.dancers.find(x=>x.id===id);if(d){d.c=((d.c||0)+1)%FCOL.length;fmTouch(f)}};
 XA.fmRmD=(b,id)=>{const f=fm();if(!f)return;f.dancers=f.dancers.filter(x=>x.id!==id);f.frames.forEach(x=>{if(x.p)delete x.p[id]});fmTouch(f)};
 XA.fmAddFr=()=>{const f=fm();if(!f)return;const p={};f.dancers.forEach(d=>p[d.id]=fmPos(f,FM.fr,d).slice());f.frames.splice(FM.fr+1,0,{id:uid(),n:'Formation '+(f.frames.length+1),counts:8,p});FM.fr++;fmTouch(f);toast('Added — now drag athletes to their new spots')};
@@ -1241,10 +1241,10 @@ f.dancers.forEach(d=>{const a=fmPos(f,seg-1,d),b=fmPos(f,seg,d);const n=nodes[d.
 const c=$('#fmCt');if(c)c.textContent=`${seg+1}. ${fr.n} · count ${Math.min(cts,Math.floor(k*cts)+1)} of ${cts}`;$$('.frs button[data-v]').forEach(x=>x.classList.toggle('on',+x.dataset.v===seg));
 if(k>=1){FM.fr=seg;seg++;t0=now;if(seg>=f.frames.length){FMraf=0;setTimeout(()=>fmStop(),500);return}}FMraf=requestAnimationFrame(step)};
 FMraf=requestAnimationFrame(step);return true};
-function fmAddPerson(name){const f=fm();if(!f||!name)return;const d={id:uid(),n:name.trim().slice(0,40),c:1};f.dancers.push(d);f.frames.forEach((x,k)=>{x.p=x.p||{}});f.frames[0].p[d.id]=[MW/2,MH-60];fmTouch(f);FM.sel=d.id;render()}
+function fmAddPerson(name){const f=fm();if(!f||!name)return;const d={id:uid(),n:name.trim().slice(0,40),c:1};f.dancers.push(d);f.frames.forEach((x,k)=>{x.p=x.p||{}});f.frames[0].p[d.id]=[MW/2,MH-60];fmTouch(f);FM.ms=[d.id];render()}
 document.addEventListener('change',e=>{const t=e.target;
 if(t.id==='fmAddSel'){const f=fm();if(!f||!t.value)return;if(t.value==='_x'){$('#dlgBody').innerHTML=`<h2>Add someone</h2><form class="form" id="fmpf"><label>Name<input name="n" required placeholder="e.g. Guest flyer"></label><div class="bar"><button class="btn">Add</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;$('#fmpf').onsubmit=ev=>{ev.preventDefault();$('#dlg').close();fmAddPerson(new FormData(ev.target).get('n'))};$('#dlg').showModal();return}
-const a=S.athletes.find(x=>x.id===t.value);if(a){const d={id:uid(),aid:a.id,c:POSCOL[(a.pos||[])[0]]??1};f.dancers.push(d);f.frames[0].p=f.frames[0].p||{};f.frames[0].p[d.id]=[MW/2,MH-60];fmTouch(f);FM.sel=d.id;render();toast(a.name+' added at the front — drag them into place')}return}
+const a=S.athletes.find(x=>x.id===t.value);if(a){const d={id:uid(),aid:a.id,c:POSCOL[(a.pos||[])[0]]??1};f.dancers.push(d);f.frames[0].p=f.frames[0].p||{};f.frames[0].p[d.id]=[MW/2,MH-60];fmTouch(f);FM.ms=[d.id];render();toast(a.name+' added at the front — drag them into place')}return}
 if(t.dataset.fm){const f=fm();if(!f)return;const k=t.dataset.fm;const fr=f.frames[FM.fr];
 if(k==='paths'){FM.paths=t.checked;return render()}if(k==='snap'){FM.snap=t.checked;return}
 if(k==='bpm'){f.bpm=Math.max(60,Math.min(220,+t.value||144))}else if(k==='frn'){fr.n=t.value.trim()||'Formation '+(FM.fr+1)}else if(k==='frc'){fr.counts=Math.max(1,Math.min(64,+t.value||8))}else if(k==='frnote'){fr.note=t.value}else if(k==='dl'){const d=f.dancers.find(x=>x.id===t.dataset.id);if(d)d.l=t.value.trim().slice(0,3).toUpperCase()}
@@ -1252,12 +1252,33 @@ fmTouch(f);save();if(['frn','frc','dl'].includes(k))pend=true;return}
 if(t.dataset.x8f){const s=k8();if(!s||s.status==='final')return;if(t.dataset.x8f==='bpm'){s.bpm=t.value?Math.max(60,Math.min(220,+t.value||144)):0;k8touch(s);render();return}const sec=s.secs[+t.dataset.x8s];if(!sec)return;if(t.dataset.x8f==='cut'){if(t.value)sec.cut=t.value;else delete sec.cut;k8touch(s);render();return}
 if(t.dataset.x8f==='sn')sec.n=t.value.trim()||'Section';else{const r=sec.rows[+t.dataset.x8r];if(!r)return;if(t.dataset.x8f==='c')r.c[+t.dataset.x8c]=t.value;else r.n=t.value}k8touch(s);save()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList&&t.classList.contains('k8c')&&t.tagName==='INPUT'){e.preventDefault();const all=$$('input.k8c');const i=all.indexOf(t);if(all[i+1])all[i+1].focus()}});
-document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('#stage .dn');if(!g||FMraf)return;const f=fm();if(!f)return;const d=f.dancers.find(x=>x.id===g.dataset.dn);if(!d)return;e.preventDefault();
-const svg=$('#stage');const m=svg.getScreenCTM().inverse();const pt=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const r=p.matrixTransform(m);return [r.x,r.y]};const st=fmPos(f,FM.fr,d);
-drag={g,d,st,s0:pt(e),pt,moved:false,cur:st};try{g.setPointerCapture(e.pointerId)}catch(_){}FMbusy=true;g.classList.add('drag')});
-document.addEventListener('pointermove',e=>{if(!drag)return;const p=drag.pt(e);let x=drag.st[0]+p[0]-drag.s0[0],y=drag.st[1]+p[1]-drag.s0[1];if(Math.hypot(p[0]-drag.s0[0],p[1]-drag.s0[1])>6)drag.moved=true;if(!drag.moved)return;
-x=Math.max(0,Math.min(MW,x));y=Math.max(0,Math.min(MH,y));if(FM.snap){x=Math.round(x/25)*25;y=Math.round(y/25)*25}drag.cur=[Math.round(x),Math.round(y)];drag.g.setAttribute('transform',`translate(${drag.cur[0]} ${drag.cur[1]})`)});
-const endDrag=()=>{if(!drag)return;const {d,cur,moved}=drag;drag=null;FMbusy=false;const f=fm();if(!f)return;if(moved){const fr=f.frames[FM.fr];fr.p={...(fr.p||{}),[d.id]:cur};fmTouch(f)}else FM.sel=FM.sel===d.id?'':d.id;render()};
+const fmIsSel=id=>(FM.ms||[]).includes(id);
+function fmToggle(id,add){FM.ms=FM.ms||[];if(add){FM.ms=fmIsSel(id)?FM.ms.filter(x=>x!==id):FM.ms.concat(id)}else FM.ms=fmIsSel(id)&&FM.ms.length===1?[]:[id]}
+function fmSelBar(f){const n=(FM.ms||[]).filter(id=>f.dancers.some(d=>d.id===id)).length;if(!n)return `<p class="foot fmhint" style="font-style:normal;margin:0 0 8px">Tip: drag a box on an empty part of the mat to select several athletes.</p>`;
+return `<div class="fmsel"><b>${n} selected</b><span class="foot" style="font-style:normal">Drag any of them to move them together.</span>${n>1?`<button class="btn ghost sm" data-a="fmAlign" data-v="row">Line up in a row</button><button class="btn ghost sm" data-a="fmAlign" data-v="col">Line up in a column</button><button class="btn ghost sm" data-a="fmAlign" data-v="spread">Space evenly</button>`:''}<button class="btn ghost sm" data-a="fmColSel">Change colour</button><button class="linkbtn" data-a="fmClrSel">Clear</button></div>`}
+function fmArrange(kind){const f=fm();if(!f)return;const ds=f.dancers.filter(d=>fmIsSel(d.id));if(ds.length<2)return;const fr=f.frames[FM.fr];fr.p=fr.p||{};const P0=ds.map(d=>fmPos(f,FM.fr,d).slice());
+const xs=P0.map(p=>p[0]),ys=P0.map(p=>p[1]);const ax=xs.reduce((a,b)=>a+b,0)/xs.length,ay=ys.reduce((a,b)=>a+b,0)/ys.length;const sn=v=>FM.snap?Math.round(v/25)*25:Math.round(v);
+if(kind==='row'){const o=ds.map((d,i)=>[d,P0[i]]).sort((a,b)=>a[1][0]-b[1][0]);const mn=Math.min(...xs),mx=Math.max(...xs);const w=Math.max(mx-mn,(o.length-1)*70);const st=Math.max(30,Math.min(MW-30-w,ax-w/2));o.forEach(([d],i)=>fr.p[d.id]=[sn(st+(o.length>1?w*i/(o.length-1):0)),sn(ay)])}
+else if(kind==='col'){const o=ds.map((d,i)=>[d,P0[i]]).sort((a,b)=>a[1][1]-b[1][1]);const mn=Math.min(...ys),mx=Math.max(...ys);const h=Math.max(mx-mn,(o.length-1)*70);const st=Math.max(30,Math.min(MH-30-h,ay-h/2));o.forEach(([d],i)=>fr.p[d.id]=[sn(ax),sn(st+(o.length>1?h*i/(o.length-1):0))])}
+else{const wide=(Math.max(...xs)-Math.min(...xs))>=(Math.max(...ys)-Math.min(...ys));const k=wide?0:1;const o=ds.map((d,i)=>[d,P0[i]]).sort((a,b)=>a[1][k]-b[1][k]);const lo=o[0][1][k],hi=o[o.length-1][1][k];o.forEach(([d,p],i)=>{const v=lo+(hi-lo)*i/(o.length-1);fr.p[d.id]=k?[p[0],sn(v)]:[sn(v),p[1]]})}
+fmTouch(f)}
+XA.fmColSel=()=>{const f=fm();if(!f)return;const ds=f.dancers.filter(d=>fmIsSel(d.id));if(!ds.length)return;const c=((ds[0].c||0)+1)%FCOL.length;ds.forEach(d=>d.c=c);fmTouch(f)};
+const svgPt=(svg,ev)=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const r=p.matrixTransform(svg.getScreenCTM().inverse());return [r.x,r.y]};
+document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('#stage');if(!svg||FMraf||e.button>0)return;const f=fm();if(!f)return;e.preventDefault();const s0=svgPt(svg,e);const add=e.shiftKey||e.metaKey||e.ctrlKey;
+const g=e.target.closest('.dn');
+if(g){const d=f.dancers.find(x=>x.id===g.dataset.dn);if(!d)return;const group=fmIsSel(d.id)&&FM.ms.length>1?f.dancers.filter(x=>fmIsSel(x.id)):[d];
+drag={kind:'move',svg,d,add,s0,moved:false,items:group.map(x=>({d:x,g:svg.querySelector(`.dn[data-dn="${x.id}"]`),st:fmPos(f,FM.fr,x).slice(),cur:null}))};drag.items.forEach(it=>it.g&&it.g.classList.add('drag'))}
+else{const r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('class','fmbox');r.setAttribute('x',s0[0]);r.setAttribute('y',s0[1]);r.setAttribute('width',0);r.setAttribute('height',0);svg.appendChild(r);drag={kind:'box',svg,add,s0,r,moved:false}}
+try{svg.setPointerCapture(e.pointerId)}catch(_){}FMbusy=true});
+document.addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(drag.svg,e);const dx=p[0]-drag.s0[0],dy=p[1]-drag.s0[1];if(Math.hypot(dx,dy)>6)drag.moved=true;if(!drag.moved)return;
+if(drag.kind==='box'){const x=Math.min(p[0],drag.s0[0]),y=Math.min(p[1],drag.s0[1]);drag.r.setAttribute('x',x);drag.r.setAttribute('y',y);drag.r.setAttribute('width',Math.abs(dx));drag.r.setAttribute('height',Math.abs(dy));drag.box=[x,y,x+Math.abs(dx),y+Math.abs(dy)];
+const f=fm();if(f)drag.svg.querySelectorAll('.dn').forEach(n=>{const d=f.dancers.find(x=>x.id===n.dataset.dn);if(!d)return;const q=fmPos(f,FM.fr,d);const inB=q[0]>=drag.box[0]&&q[0]<=drag.box[2]&&q[1]>=drag.box[1]&&q[1]<=drag.box[3];n.classList.toggle('sel',inB||(drag.add&&fmIsSel(d.id)))});return}
+let mx=dx,my=dy;const its=drag.items;const minX=Math.min(...its.map(i=>i.st[0])),maxX=Math.max(...its.map(i=>i.st[0])),minY=Math.min(...its.map(i=>i.st[1])),maxY=Math.max(...its.map(i=>i.st[1]));
+mx=Math.max(-minX,Math.min(MW-maxX,mx));my=Math.max(-minY,Math.min(MH-maxY,my));if(FM.snap){const a=its[0].st;mx=Math.round((a[0]+mx)/25)*25-a[0];my=Math.round((a[1]+my)/25)*25-a[1];mx=Math.max(-minX,Math.min(MW-maxX,mx));my=Math.max(-minY,Math.min(MH-maxY,my))}
+its.forEach(it=>{it.cur=[Math.round(it.st[0]+mx),Math.round(it.st[1]+my)];if(it.g)it.g.setAttribute('transform',`translate(${it.cur[0]} ${it.cur[1]})`)})});
+const endDrag=()=>{if(!drag)return;const dr=drag;drag=null;FMbusy=false;const f=fm();if(!f)return;
+if(dr.kind==='box'){if(dr.r)dr.r.remove();if(dr.moved&&dr.box){const hit=f.dancers.filter(d=>{const q=fmPos(f,FM.fr,d);return q[0]>=dr.box[0]&&q[0]<=dr.box[2]&&q[1]>=dr.box[1]&&q[1]<=dr.box[3]}).map(d=>d.id);FM.ms=dr.add?[...new Set([...(FM.ms||[]),...hit])]:hit}else if(!dr.add)FM.ms=[];return render()}
+if(dr.moved){const fr=f.frames[FM.fr];fr.p={...(fr.p||{})};dr.items.forEach(it=>{if(it.cur)fr.p[it.d.id]=it.cur});fmTouch(f)}else fmToggle(dr.d.id,dr.add);render()};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 
 /* ----- 4 · Choreography: music (YouTube or uploaded songs, marked sections) ----- */
