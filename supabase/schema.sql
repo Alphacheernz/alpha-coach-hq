@@ -199,3 +199,9 @@ create policy media_delete on storage.objects for delete to authenticated
 
 -- Let logged-in users and the login function call the helper functions above.
 grant execute on all functions in schema public to authenticated, service_role;
+
+-- ── Private settings used only by Edge Functions (e.g. the Google Drive connection for drive-media) ──
+create table if not exists public.app_private (k text primary key, v text);
+alter table public.app_private enable row level security;
+revoke all on public.app_private from anon, authenticated;
+grant all on public.app_private to service_role;

@@ -351,6 +351,7 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .status.sm{margin:0}.status.sm button{min-height:34px;padding:4px 10px;font-size:13px}.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
 .lastb{display:flex;gap:8px;align-items:center;width:100%;margin-top:12px;background:var(--pinkbg);color:var(--ink);border:0;border-radius:12px;padding:10px 14px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}.lastb svg{width:18px;height:18px;flex:none}
 .lastev{background:var(--pinkbg);border-radius:12px;padding:10px 14px}.lastev>summary{cursor:pointer;font-weight:600;display:flex;gap:8px;align-items:center}.lastev>summary svg{width:18px;height:18px}.lastev .eve{background:var(--card)}
+#upOv{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px}.upbar{height:10px;border-radius:6px;background:var(--soft);overflow:hidden}.upbar i{display:block;height:100%;width:0;background:var(--pink);transition:width .2s}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -377,7 +378,7 @@ const nice=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric'
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._);t._=setTimeout(()=>t.classList.remove('on'),2600)};
 const isUrl=u=>/^https:\/\//.test(u||'');
 const SURL={};
-const vsrc=x=>{if(!x||!x.asset)return '';const u=SURL[x.asset];if(u)return u;if(u!==null&&sb){SURL[x.asset]=null;sb.storage.from('media').createSignedUrl(x.asset,6*3600).then(({data})=>{if(data&&data.signedUrl){SURL[x.asset]=data.signedUrl;soft()}else delete SURL[x.asset]})}return ''};
+const vsrc=x=>{if(!x||!x.asset)return '';const u=SURL[x.asset];if(u)return u;if(String(x.asset).startsWith('gd:')){if(u!==null)driveSign(x.asset);return ''}if(u!==null&&sb){SURL[x.asset]=null;sb.storage.from('media').createSignedUrl(x.asset,6*3600).then(({data})=>{if(data&&data.signedUrl){SURL[x.asset]=data.signedUrl;soft()}else delete SURL[x.asset]})}return ''};
 const P={users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.5.5 4 2.5 4 5.5"/>',
 clip:'<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/>',
 heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
@@ -653,17 +654,17 @@ ${d.asset?`<button class="thumb" data-a="playD" data-id="${d.id}" aria-label="Pl
 <div class="ch"><div><b style="font-size:19px">${esc(d.name)}</b><p class="meta" style="margin:2px 0 6px">${(d.levels||[]).map(esc).join(', ')||'All levels'}</p>${tagChips(d)}</div><div class="acts"><button data-a="editD" data-id="${d.id}" aria-label="Edit">${I('edit')}</button><button data-a="delD" data-id="${d.id}" aria-label="Delete">${I('trash')}</button></div></div>
 ${d.desc?`<p style="margin:0;color:var(--mute)">${esc(d.desc)}</p>`:''}<p class="foot" style="margin:8px 0 0">Added by ${esc(nm(d.by))}</p></div>`).join('')}</div>`:''}).join('')||'<div class="card empty">No drills yet. Add your first one.</div>'};
 
-function videoField(x,label){return `<div><b>${label}</b><p class="foot" style="margin:4px 0 8px;font-style:normal">${assets||!LIVE?'Upload a video from your phone or computer (up to 50 MB — a short clip works best), or paste a link.':'Paste a link to the video (YouTube, Google Drive…). Only coaches and admins can upload.'}</p>
+function videoField(x,label){return `<div><b>${label}</b><p class="foot" style="margin:4px 0 8px;font-style:normal">${assets||!LIVE?(DRIVE.on?`Upload a video from your phone or computer (up to ${vidMaxL()}) — it's saved to the club Google Drive — or paste a link.`:'Upload a video from your phone or computer (up to 50 MB — a short clip works best), or paste a link.'):'Paste a link to the video (YouTube, Google Drive…). Only coaches and admins can upload.'}</p>
 ${assets?`<input type="file" id="vFile" accept="video/*">`:''}${x.asset?`<p class="foot" style="font-style:normal">Current: uploaded video ✓ (choose a new file to replace it)</p>`:''}<input id="vUrl" placeholder="or https://… link" value="${esc(x.url||'')}" style="width:100%;margin-top:8px"></div>`}
-async function grabVideo(x){const f=$('#vFile')?.files?.[0];x.url=($('#vUrl')?.value||'').trim();if(x.url&&!isUrl(x.url))x.url='';if(!f)return true;
-if(f.size>50*1024*1024){toast('That video is over 50 MB — trim it or use a link');return false}
-try{toast('Uploading video…');const r=await assets.upload(f);x.asset=r.id;return true}catch(e){toast('Upload failed — try a smaller file or a link');return false}}
+async function grabVideo(x,folder){const f=$('#vFile')?.files?.[0];x.url=($('#vUrl')?.value||'').trim();if(x.url&&!isUrl(x.url))x.url='';if(!f)return true;
+if(f.size>vidMax()){toast(`That video is over ${vidMaxL()} — trim it or use a link`);return false}
+try{toast('Uploading video…');const r=await assets.upload(f,{folder});x.asset=r.id;return true}catch(e){toast(e&&e.drive?e.message:'Upload failed — try a smaller file or a link');return false}}
 function drillForm(d){d=d||{id:'',name:'',event:S.events[0],levels:[],desc:'',asset:'',url:''};
 $('#dlgBody').innerHTML=`<h2>${d.id?'Edit':'Add'} drill</h2><form class="form" id="df"><label>Drill name<input name="name" required value="${esc(d.name)}" placeholder="e.g. Thigh stand to lib"></label><label>Skill area<select name="event">${opts(S.events,d.event)}</select></label>
 <div><b>Teams</b> <span class="foot">(leave blank for all)</span><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="lv" value="${esc(l)}" ${(d.levels||[]).includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
 ${tagField(d.tags,'dTagsIn')}${videoField(d,'Reference video')}<label>Coaching points<textarea name="desc">${esc(d.desc)}</textarea></label><div class="bar"><button class="btn" id="dSave">Save drill</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
 $('#df').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...d,id:d.id||uid(),name:f.get('name').trim(),event:f.get('event'),levels:f.getAll('lv'),tags:parseTags(f.get('tags')),desc:f.get('desc'),by:d.by||ME()};
-$('#dSave').disabled=true;if(!await grabVideo(n)){$('#dSave').disabled=false;return}
+$('#dSave').disabled=true;if(!await grabVideo(n,'Drills')){$('#dSave').disabled=false;return}
 const i=S.drills.findIndex(x=>x.id===n.id);i>=0?S.drills[i]=n:S.drills.push(n);$('#dlg').close();render();toast('Drill saved')};$('#dlg').showModal()}
 function playVideo(x,title){$('#dlgBody').innerHTML=`<h2>${esc(title)}</h2>${x.asset?`<video src="${esc(vsrc(x))}" controls autoplay playsinline></video>`:''}${!x.asset&&isUrl(x.url)?`<p><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${I('play')} Open video</a></p>`:''}${x.desc?`<p>${esc(x.desc)}</p>`:''}<div class="bar" style="margin-top:12px"><button class="btn ghost" data-a="close">Close</button></div>`;$('#dlg').showModal()}
 
@@ -889,7 +890,7 @@ return head('Education Videos','Upload training videos for your coaches and see 
 <div class="lbl">Completed by ${done.length}</div><div class="chips">${coaches.map(u=>`<span class="chip ${done.includes(u)?'p':''}">${esc(nm(u))}${done.includes(u)?' ✓':''}</span>`).join('')||'<span class="foot">No coaches yet</span>'}</div></div>`}).join('')||'<div class="card empty">No education videos yet.</div>')};
 function courseForm(c){c=c||{id:'',t:'',desc:'',asset:'',url:''};
 $('#dlgBody').innerHTML=`<h2>${c.id?'Edit':'Add'} education video</h2><form class="form" id="cf"><label>Title<input name="t" required value="${esc(c.t)}"></label>${videoField(c,'Video')}<label>Description<textarea name="desc">${esc(c.desc)}</textarea></label><div class="bar"><button class="btn" id="cSave">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
-$('#cf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...c,id:c.id||uid(),t:f.get('t').trim(),desc:f.get('desc')};$('#cSave').disabled=true;if(!await grabVideo(n)){$('#cSave').disabled=false;return}
+$('#cf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...c,id:c.id||uid(),t:f.get('t').trim(),desc:f.get('desc')};$('#cSave').disabled=true;if(!await grabVideo(n,'Education')){$('#cSave').disabled=false;return}
 const i=S.courses.findIndex(x=>x.id===n.id);i>=0?S.courses[i]=n:S.courses.push(n);$('#dlg').close();render();toast('Saved')};$('#dlg').showModal()}
 V.docs=()=>head('Planning Documentation','Upload season plans, skill progressions and policies. Coaches see them in their Coach Hub.')+
 `<div class="card form"><label>Title<input id="dT" placeholder="e.g. 2027 season plan"></label><label>Description<input id="dDesc" placeholder="Optional"></label>${assets?`<label>File (PDF, image or video, up to 50 MB)<input type="file" id="dFile" accept=".pdf,image/*,video/*,.csv,.txt,.md"></label>`:''}<label>or a link (Google Drive, Dropbox…)<input id="dUrl" placeholder="https://…"></label><button class="btn" data-a="addDoc" id="docBtn">${I('plus')} Add document</button></div>`+
@@ -1122,6 +1123,28 @@ else return;render()});
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
 
+/* ── Google Drive video storage (drive-media Edge Function) ── */
+const DRIVE={on:false,checked:false,configured:false,since:''};
+const vidMax=()=>DRIVE.on?2*1024**3:50*1024*1024;const vidMaxL=()=>DRIVE.on?'2 GB':'50 MB';
+async function driveStatus(){if(!sb)return;try{const {data}=await sb.functions.invoke('drive-media',{body:{action:'status'}});if(data){DRIVE.on=!!data.connected;DRIVE.configured=!!data.configured;DRIVE.since=data.since||''}}catch(e){DRIVE.on=false}DRIVE.checked=true;soft()}
+let dsQ=new Set(),dsT=null;
+function driveSign(a){SURL[a]=null;dsQ.add(a.slice(3));clearTimeout(dsT);dsT=setTimeout(async()=>{const ids=[...dsQ];dsQ=new Set();try{const {data}=await sb.functions.invoke('drive-media',{body:{action:'sign',ids}});ids.forEach(id=>{const u=data&&data.urls&&data.urls[id];if(u)SURL['gd:'+id]=u;else delete SURL['gd:'+id]})}catch(e){ids.forEach(id=>delete SURL['gd:'+id])}soft()},60)}
+function upProg(pct,name){let o=$('#upOv');if(pct===null){if(o)o.remove();return}if(!o){o=document.createElement('div');o.id='upOv';o.innerHTML=`<div class="card" style="max-width:360px;width:100%"><b style="font-size:17px">Saving to Google Drive…</b><p class="foot" style="font-style:normal;margin:6px 0 10px" id="upName"></p><div class="upbar"><i id="upFill"></i></div><p class="foot" style="font-style:normal;margin:8px 0 0" id="upPct"></p></div>`;($('#dlg2').open?$('#dlg2'):$('#dlg').open?$('#dlg'):document.body).appendChild(o)}
+$('#upName').textContent=name||'';$('#upFill').style.width=pct+'%';$('#upPct').textContent=pct<100?pct+'% — keep this page open':'Finishing…'}
+function driveErr(m){const e=new Error(m);e.drive=true;return e}
+async function driveUpload(f,folder){const {data,error}=await sb.functions.invoke('drive-media',{body:{action:'start',name:f.name||'video.mp4',mime:f.type||'video/mp4',size:f.size,folder}});
+if(error||!data||!data.uploadUrl){let m=data&&data.error;try{const j=await error.context.json();m=j.error||m}catch(e){}throw driveErr(m||'Couldn\'t reach Google Drive — try again')}
+const CH=8*1024*1024,N=f.size;let pos=0,res=null;upProg(0,f.name);
+try{while(pos<N||N===0){const end=Math.min(pos+CH,N);const r=await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',data.uploadUrl);if(N)x.setRequestHeader('Content-Range',`bytes ${pos}-${end-1}/${N}`);x.upload.onprogress=e=>upProg(Math.min(99,Math.round((pos+e.loaded)/N*100)),f.name);x.onload=()=>ok(x);x.onerror=()=>no(driveErr('Upload interrupted — check your connection and try again'));x.send(f.slice(pos,end))});
+if(r.status===308){const rg=r.getResponseHeader('Range');pos=rg?+rg.split('-')[1]+1:end;continue}if(r.status===200||r.status===201){res=JSON.parse(r.responseText);break}throw driveErr('Google Drive rejected the upload ('+r.status+')')}}
+finally{upProg(null)}if(!res||!res.id)throw driveErr('Upload didn\'t finish — try again');return {id:'gd:'+res.id}}
+XA.driveConnect=async()=>{const {data,error}=await sb.functions.invoke('drive-media',{body:{action:'authUrl'}});let m=data&&data.error;if(error){try{m=(await error.context.json()).error}catch(e){m='The drive-media function isn\'t deployed yet'}}if(data&&data.url){location.href=data.url}else toast(m||'Couldn\'t start Google sign-in');return true};
+XA.driveOff=()=>{confirmBox('Disconnect Google Drive? New videos will go back to app storage. Videos already in Drive stay there but won\'t play in the app until you reconnect.','doDriveOff','x');return true};
+XA.doDriveOff=async()=>{$('#dlg').close();await sb.functions.invoke('drive-media',{body:{action:'disconnect'}});DRIVE.on=false;DRIVE.since='';render();toast('Google Drive disconnected');return true};
+V.drive=()=>head('Google Drive','Where uploaded videos are kept.')+`<div class="card">${!DRIVE.checked?'<p>Checking…</p>':DRIVE.on?`<p style="font-size:18px">${I('check')} <b>Connected.</b> New video uploads are saved to <b>“Alpha Coach HQ Videos”</b> in the club Google Drive, in folders for Drills, Education and each team's routines, and play in the app from there.</p><p class="foot" style="font-style:normal">Connected ${DRIVE.since?nice(DRIVE.since.slice(0,10)):''}. Videos aren't shared publicly — they only play through the app for people logged in. Don't rename or delete files in that Drive folder or they'll stop playing in the app (moving the whole folder is fine).</p><div class="bar"><button class="btn ghost" data-a="driveOff">Disconnect</button></div>`
+:`<p style="font-size:18px"><b>Not connected.</b> Videos are currently stored in the app (up to 50 MB each).</p>${DRIVE.configured?`<p>Google is set up — connect the club Google account to start saving videos to Drive.</p><div class="bar"><button class="btn" data-a="driveConnect">${I('folder')} Connect Google Drive</button></div>`:`<p>Google Drive isn't set up in Supabase yet (or the drive-media function isn't deployed). Once it is, a <b>Connect Google Drive</b> button appears here.</p><div class="bar"><button class="btn ghost" data-a="driveConnect">${I('folder')} Try connecting</button></div>`}`}</div>`;
+(()=>{const q=new URLSearchParams(location.search).get('drive');if(!q)return;history.replaceState(null,'',location.pathname);setTimeout(()=>toast({connected:'Google Drive connected — new videos will save there',cancelled:'Google Drive connection cancelled',expired:'That link expired — tap Connect again',failed:'Google didn\'t return access — tap Connect again'}[q]||''),1500)})();
+
 /* ── Plan released / changed → notify the coaches of that plan's own teams only ── */
 const pWhen=p=>p.date?nice(p.date):(p.repeat?'every '+DAYS[p.day]:DAYS[p.day]);
 function planChanges(o,n){const c=[];if(o.title!==n.title)c.push('title');if(JSON.stringify(o.levels)!==JSON.stringify(n.levels))c.push('teams');if(o.date!==n.date||o.day!==n.day||o.repeat!==n.repeat)c.push('day/date');if((o.start||'')!==(n.start||''))c.push('start time');
@@ -1274,7 +1297,7 @@ function routineForm(r){r=r||{id:'',t:'',team:lvF!=='All'?lvF:(myTeams()[0]||S.l
 $('#dlgBody').innerHTML=`<h2>${r.id?'Edit':'Add'} routine video</h2><form class="form" id="rf"><label>Title<input name="t" required value="${esc(r.t)}" placeholder="e.g. Full-out run, 12 Nov"></label><label>Team<select name="team">${opts(['All teams',...S.levels],r.team)}</select></label><label>Type<select name="cat">${opts(RCAT,r.cat)}</select></label>
 ${videoField(r,'Video')}<label>Notes<textarea name="notes" placeholder="Counts, cleaning notes, who’s where…">${esc(r.notes||'')}</textarea></label><div class="bar"><button class="btn" id="rSave">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
 $('#rf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={...r,id:r.id||uid(),t:f.get('t').trim(),team:f.get('team'),cat:f.get('cat'),notes:f.get('notes'),by:r.by||ME(),at:r.at||Date.now()};$('#rSave').disabled=true;
-if(!(await grabVideo(n))){$('#rSave').disabled=false;return}const i=S.routines.findIndex(x=>x.id===n.id);i>=0?S.routines[i]=n:S.routines.unshift(n);$('#dlg').close();render();toast('Saved to the routine library')};$('#dlg').showModal()}
+if(!(await grabVideo(n,'Routines › '+(n.team||'All teams')))){$('#rSave').disabled=false;return}const i=S.routines.findIndex(x=>x.id===n.id);i>=0?S.routines[i]=n:S.routines.unshift(n);$('#dlg').close();render();toast('Saved to the routine library')};$('#dlg').showModal()}
 XA.editR=(b,id)=>{routineForm(S.routines.find(x=>x.id===id));return true};
 XA.delR=(b,id)=>{confirmBox('Delete this video?','doDelR',id);return true};
 XA.doDelR=(b,id)=>{const r=S.routines.find(x=>x.id===id);S.routines=S.routines.filter(x=>x.id!==id);if(r&&r.asset&&assets)assets.delete(r.asset).catch(()=>{});$('#dlg').close()};
@@ -1548,7 +1571,7 @@ XA.k8BriefMail=()=>{const s=k8();const body=$('#briefTxt').value;const href='mai
 /* ---------- admin → coach notices ---------- */
 Object.assign(P,{bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',award:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>'});
 Object.assign(P,{send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'});
-ADT.splice(2,0,['cnotice','Coach Notices','bell']);{const i=ADT.findIndex(x=>x[0]==='season');ADT.splice(i+1,0,['events','Events','star'])}
+ADT.splice(2,0,['cnotice','Coach Notices','bell']);ADT.push(['drive','Google Drive','folder']);{const i=ADT.findIndex(x=>x[0]==='season');ADT.splice(i+1,0,['events','Events','star'])}
 Object.assign(P,{pin:'<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'});
 const alertFor=(x,u)=>x.to==='all'||(x.to==='list'&&(x.toList||[]).includes(u))||x.to==='coach:'+u||(String(x.to).startsWith('team:')&&teamCoaches(x.to.slice(5)).includes(u));
 const myAlerts=()=>S.alerts.filter(x=>(x.by!==ME()||x.kind==='award')&&x.kind!=='cover'&&alertFor(x,ME())).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -1592,11 +1615,11 @@ let qHold=null;
 XA.qDrill=b=>{qHold=holder(b);const lv=$$('#dlg input[type=checkbox]:checked').map(x=>x.value).filter(v=>S.levels.includes(v));const act=qHold&&(qHold.querySelector(':scope > .rn')||qHold.querySelector(':scope > .ra'));
 $('#dlg2Body').innerHTML=`<h2>Upload a new drill</h2><p class="sub">It’s added to this plan and saved to the shared Drill Library so every coach can use it.</p><form class="form" id="qdf"><label>Drill name<input name="name" required value="${esc(act&&act.value||'')}" placeholder="e.g. Handstand against wall"></label><label>Skill area<select name="event">${opts(S.events,S.events[0])}</select></label>
 ${tagField(lv,'qTags')}
-<div><b>Video</b><p class="foot" style="margin:4px 0 8px;font-style:normal">${assets?'Upload a clip (up to 50 MB) or paste a link.':'Paste a link to the video.'}</p>${assets?`<input type="file" id="qFile" accept="video/*">`:''}<input id="qUrl" placeholder="or https://… link" style="width:100%;margin-top:8px"></div>
+<div><b>Video</b><p class="foot" style="margin:4px 0 8px;font-style:normal">${assets?`Upload a clip (up to ${vidMaxL()}${DRIVE.on?', saved to the club Google Drive':''}) or paste a link.`:'Paste a link to the video.'}</p>${assets?`<input type="file" id="qFile" accept="video/*">`:''}<input id="qUrl" placeholder="or https://… link" style="width:100%;margin-top:8px"></div>
 <label>Coaching points<textarea name="desc"></textarea></label><div class="bar"><button class="btn" id="qSave">Save drill</button><button type="button" class="btn ghost" data-a="close2">Cancel</button></div></form>`;
 $('#qdf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const n={id:uid(),name:f.get('name').trim(),event:f.get('event'),levels:lv,tags:parseTags(f.get('tags')),desc:f.get('desc'),by:ME(),at:Date.now()};
 const file=$('#qFile')&&$('#qFile').files[0];const url=($('#qUrl').value||'').trim();if(url&&isUrl(url))n.url=url;
-if(file){if(file.size>50*1024*1024)return toast('That video is over 50 MB — trim it or use a link');$('#qSave').disabled=true;try{toast('Uploading video…');n.asset=(await assets.upload(file)).id}catch(err){$('#qSave').disabled=false;return toast('Upload failed — try a smaller file or a link')}}
+if(file){if(file.size>vidMax())return toast(`That video is over ${vidMaxL()} — trim it or use a link`);$('#qSave').disabled=true;try{toast('Uploading video…');n.asset=(await assets.upload(file,{folder:'Drills'})).id}catch(err){$('#qSave').disabled=false;return toast(err&&err.drive?err.message:'Upload failed — try a smaller file or a link')}}
 S.drills.push(n);save();if(qHold&&document.body.contains(qHold)){const ids=JSON.parse(qHold.dataset.drills||'[]');ids.push(n.id);qHold.dataset.drills=JSON.stringify(ids);qHold.querySelector(':scope > .rdr').innerHTML=edChips(ids)+drillPick()}
 $('#dlg2').close();toast('Drill saved to the library and added to this plan')};$('#dlg2').showModal();return true};
 XA.close2=()=>{$('#dlg2').close();return true};
@@ -1907,7 +1930,7 @@ PROFILE=prof;ROLE=prof.role;isAdmin=ROLE==='admin';loadPrefs();
 if(prof.must_change)return pwScreen(true);enterApp()}
 async function enterApp(){showAuth('<p class="foot">Loading your gym…</p>');
 try{await loadProfiles();if(!names[myId])names[myId]=PROFILE.display_name;await loadAll()}catch(e){return showAuth(`<h1>Couldn’t load</h1><p class="sub">${esc(e.message||'Check your connection and try again.')}</p><button class="btn" onclick="location.reload()">Try again</button>`)}
-assets=(ROLE==='admin'||ROLE==='coach')?{upload:async f=>{const path=`${myId}/${Date.now()}-${(f.name||'file').replace(/[^\w.-]+/g,'_')}`;const {error}=await sb.storage.from('media').upload(path,f,{contentType:f.type||undefined});if(error)throw error;return {id:path}},delete:async p=>{await sb.storage.from('media').remove([p])}}:null;
+assets=(ROLE==='admin'||ROLE==='coach')?{upload:async(f,o)=>{if(DRIVE.on&&/^video\//.test(f.type||''))return driveUpload(f,(o&&o.folder)||'Videos');const path=`${myId}/${Date.now()}-${(f.name||'file').replace(/[^\w.-]+/g,'_')}`;const {error}=await sb.storage.from('media').upload(path,f,{contentType:f.type||undefined});if(error)throw error;return {id:path}},delete:async p=>{if(String(p).startsWith('gd:'))return sb.functions.invoke('drive-media',{body:{action:'delete',id:p.slice(3)}});await sb.storage.from('media').remove([p])}}:null;driveStatus();
 mode=ROLE==='parent'?'athlete':'coach';tab=ROLE==='parent'?'aprof':'hub';subscribe();AUTH.hidden=true;APP.hidden=false;render()}
 sb?sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){myId='';PROFILE=null;if(chan){sb.removeChannel(chan);chan=null}loginScreen()}}):0;
 sb?start():loginScreen();
