@@ -69,7 +69,7 @@ $$;
 create or replace function public.parent_can_read(col text, rid text, d jsonb) returns boolean
 language sql stable security definer set search_path = public as $$
   select case
-    when col in ('config','seasons','drills') then true
+    when col in ('config','seasons','drills','evts') then true
     when col = 'homework' then true
     when col = 'athletes' then rid = any(public.my_athletes())
     when col in ('injuries','absences','hwdone','awards') then d->>'athlete' = any(public.my_athletes())
