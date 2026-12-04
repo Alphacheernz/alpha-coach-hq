@@ -624,7 +624,7 @@ wireRows();wirePlanAuto();
 $('#pf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const lv=f.getAll('lv');if(!tpl&&!lv.length)return toast('Pick at least one team');
 const base={title:f.get('title'),event:f.get('event'),start:f.get('start')||'',rows:readRows(),notes:f.get('notes')};if(p.scan&&!tpl)base.scan=p.scan;if(f.has('kpi')){base.kpi=f.get('kpi');base.learn=f.get('learn')}
 if(tpl){const n={id:p.id||uid(),...base};delete n.stations;const i=S.templates.findIndex(x=>x.id===n.id);i>=0?S.templates[i]=n:S.templates.push(n)}
-else{const old=S.plans.find(x=>x.id===p.id);const n={...(old||{}),id:p.id||uid(),by:old?.by||ME(),editedBy:ME(),editedAt:Date.now(),...base,levels:lv,coaches:f.getAll('pc'),day:+f.get('day'),repeat:!!f.get('repeat'),date:f.get('date')||''};delete n.stations;if(n.date)n.day=dow(n.date);const i=S.plans.findIndex(x=>x.id===n.id);i>=0?S.plans[i]=n:S.plans.push(n)}
+else{const old=S.plans.find(x=>x.id===p.id);const n={...(old||{}),id:p.id||uid(),by:old?.by||ME(),editedBy:ME(),editedAt:Date.now(),...base,levels:lv,coaches:f.getAll('pc'),day:+f.get('day'),repeat:!!f.get('repeat'),date:f.get('date')||''};delete n.stations;if(n.date)n.day=dow(n.date);const prev=old?JSON.parse(JSON.stringify(old)):null;const i=S.plans.findIndex(x=>x.id===n.id);i>=0?S.plans[i]=n:S.plans.push(n);planNotify(n,prev)}
 $('#dlg').close();render();toast('Saved')};if(!$('#dlg').open)$('#dlg').showModal()}
 
 function prepForm(o){const pl=S.prep&&S.prep.length?S.prep:S.levels;const ti=termInfo(TODAY);o=Object.assign({level:pl[0],term:ti&&ti.term<=2?ti.term:1,week:ti&&ti.week&&ti.term<=2?Math.min(ti.week,10):1,date:TODAY,start:'',learn:''},o||{});const W=PREP[o.term];
@@ -643,7 +643,7 @@ const cur=()=>({level:$('#wLvl').value,term:+$('#wTerm').value,week:+$('#wWeek')
 $('#wf').onsubmit=e=>{e.preventDefault();const c=cur();const rows=W.rows.map((r,i)=>({a:r.a,m:(v=>isNaN(v)?0:v)(parseDur($('#wm'+i).value)),desc:$('#wd'+i).value,skills:$$(`input[name=wk${i}]:checked`).map(x=>x.value),drills:$('#wv'+i).value?[$('#wv'+i).value]:[]}));
 const ex=S.plans.find(p=>p.prep&&p.prep.term===c.term&&p.prep.week===c.week&&p.levels[0]===c.level&&p.date===c.date);
 const n={id:ex?ex.id:uid(),by:ex?.by||ME(),title:`${c.level} — Term ${c.term} Week ${c.week}`,event:'Full practice',levels:[c.level],day:c.date?dow(c.date):dow(TODAY),repeat:false,date:c.date,start:c.start,prep:{term:c.term,week:c.week},kpi:W.kpi[c.week],learn:c.learn,rows,notes:'',assess:ex?.assess||'',aotd:ex?.aotd||''};
-ex?Object.assign(ex,n):S.plans.push(n);$('#dlg').close();lvF='All';tab='plans';render();toast('Lesson plan generated')};if(!$('#dlg').open)$('#dlg').showModal()}
+const prev=ex?JSON.parse(JSON.stringify(ex)):null;ex?Object.assign(ex,n):S.plans.push(n);planNotify(ex||n,prev);$('#dlg').close();lvF='All';tab='plans';render();toast('Lesson plan generated')};if(!$('#dlg').open)$('#dlg').showModal()}
 
 V.drills=()=>{const list=S.drills.filter(d=>(lvF==='All'||(d.levels||[]).includes(lvF))&&(d.name+' '+d.event+' '+d.desc+' '+tagsOf(d).join(' ')).toLowerCase().includes(q.toLowerCase())&&dTags.every(t=>hasTag(d,t)));
 return head('Drill Library','Every drill coaches upload — here or straight from a lesson plan — lands in this shared library. Tag drills (e.g. Handstand, Level 1, Novice) and tap a tag to filter.')+
@@ -1121,6 +1121,20 @@ else return;render()});
 
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
+
+/* ── Plan released / changed → notify the coaches of that plan's own teams only ── */
+const pWhen=p=>p.date?nice(p.date):(p.repeat?'every '+DAYS[p.day]:DAYS[p.day]);
+function planChanges(o,n){const c=[];if(o.title!==n.title)c.push('title');if(JSON.stringify(o.levels)!==JSON.stringify(n.levels))c.push('teams');if(o.date!==n.date||o.day!==n.day||o.repeat!==n.repeat)c.push('day/date');if((o.start||'')!==(n.start||''))c.push('start time');
+const ro=rowsOf(o),rn=rowsOf(n);const ka=r=>r.a+'|'+r.m;if(ro.length!==rn.length||ro.some((r,i)=>ka(r)!==ka(rn[i])))c.push(`activities (${rn.length})`);else if(ro.some((r,i)=>(r.desc||'')!==(rn[i].desc||'')||JSON.stringify(r.drills||[])!==JSON.stringify(rn[i].drills||[])||JSON.stringify(r.rot||[])!==JSON.stringify(rn[i].rot||[])))c.push('activity details');
+if((o.notes||'')!==(n.notes||''))c.push('notes');if((o.event||'')!==(n.event||''))c.push('focus');return c}
+function planNotify(n,old){const to=[...new Set((n.levels||[]).flatMap(l=>teamCoaches(l)))].filter(c=>c&&c!==ME());if(!to.length)return;
+const teams=(n.levels||[]).join(', ');
+if(!old){S.alerts.push({id:uid(),kind:'planNew',plan:n.id,t:`New plan released: ${n.title}`,body:`${teams} · ${pWhen(n)}${n.start?' · starts '+clock(toMin(n.start)):''} — by ${nm(ME())}`,to:'list',toList:to,pri:'normal',by:ME(),at:Date.now(),ack:{}});return}
+const ch=planChanges(old,n);if(!ch.length)return;
+const ex=S.alerts.find(x=>x.kind==='planUpd'&&x.plan===n.id&&x.by===ME()&&Date.now()-(x.at||0)<6*3600e3&&!to.some(c=>(x.ack||{})[c]));
+const body=`${teams} · ${pWhen(n)} — changed: ${ch.join(', ')}`;
+if(ex){const prevCh=(ex.body.split('changed: ')[1]||'').split(', ').filter(Boolean);ex.body=`${teams} · ${pWhen(n)} — changed: ${[...new Set([...prevCh,...ch])].join(', ')}`;ex.t=`Plan updated: ${n.title}`;ex.toList=[...new Set([...(ex.toList||[]),...to])];ex.at=Date.now()}
+else S.alerts.push({id:uid(),kind:'planUpd',plan:n.id,t:`Plan updated: ${n.title}`,body,to:'list',toList:to,pri:'normal',by:ME(),at:Date.now(),ack:{}})}
 
 /* ── Roll attached to a plan ── */
 const nextOcc=d=>{d=+d||0;for(let i=0;i<7;i++){const x=addD(TODAY,i);if(dow(x)===d)return x}return TODAY};
@@ -1616,9 +1630,9 @@ const i=h.indexOf('<div class="bar">');return i<0?h+box:h.slice(0,i)+box+h.slice
 {const _ap=V.aprof;V.aprof=()=>{const h=_ap();const a=me();if(!a)return h;const evh=athEvents(a);const ws=S.awards.filter(w=>w.athlete===a.id).sort((x,y)=>y.at-x.at);return h+evh+(ws.length?`<div class="card"><h2>${I('award')} Certificates</h2>${awardsList(ws,false)}</div>`:'')}}
 /* ---------- coach ↔ coach messages, shared plans, time off & cover ---------- */
 const otherCoaches=()=>coachList().filter(c=>c!==ME());
-const AKIND={award:'Level completed',report:'Report',plan:'Plan shared',cover:'Cover request',covered:'Cover confirmed',notice:'Notice'};
+const AKIND={award:'Level completed',report:'Report',plan:'Plan shared',planNew:'New plan',planUpd:'Plan updated',cover:'Cover request',covered:'Cover confirmed',notice:'Notice'};
 function coachPick(name,sel){const cs=otherCoaches();return cs.length?`<div class="checks">${cs.map(c=>`<label><input type="checkbox" name="${name}" value="${c}" ${(sel||[]).includes(c)?'checked':''}>${esc(nm(c))}</label>`).join('')}</div>`:'<p class="foot">No other coach logins yet — add them in Admin → Users &amp; Logins.</p>'}
-function alertExtra(x){if(x.kind==='award'){return S.awards.some(w=>w.id===x.award)?`<div class="bar" style="margin:10px 0 0"><button class="btn sm" data-a="viewCert" data-id="${esc(x.award)}">${I('award')} View certificate</button></div>`:''}if(x.kind==='plan'){const p=S.plans.find(q=>q.id===x.plan);return p?`<div class="bar" style="margin:10px 0 0"><button class="btn ghost sm" data-a="openShared" data-id="${p.id}">${I('pencil')} Open plan</button></div>`:''}
+function alertExtra(x){if(x.kind==='award'){return S.awards.some(w=>w.id===x.award)?`<div class="bar" style="margin:10px 0 0"><button class="btn sm" data-a="viewCert" data-id="${esc(x.award)}">${I('award')} View certificate</button></div>`:''}if(x.kind==='plan'||x.kind==='planNew'||x.kind==='planUpd'){const p=S.plans.find(q=>q.id===x.plan);return p?`<div class="bar" style="margin:10px 0 0"><button class="btn ghost sm" data-a="openShared" data-id="${p.id}">${I('pencil')} Open plan</button></div>`:''}
 if(x.kind==='cover'){const ss=(x.shifts||[]).map(id=>S.shifts.find(s=>s.id===id)).filter(Boolean).sort((a,b)=>a.date<b.date?-1:1);return ss.length?`<div style="margin-top:8px">${ss.map(s=>`<div class="ritem"><span><b>${nice(s.date)}</b> · ${esc(s.group)} <span class="foot" style="font-style:normal">${esc(s.time||'')}</span></span>${s.status==='open'?(s.coach!==ME()?`<button class="btn sm" data-a="takeS" data-id="${s.id}">I’ll cover it</button>`:'<span class="chip p">Needs cover</span>'):`<span class="chip ok">Covered by ${esc(nm(s.by))}</span>`}</div>`).join('')}</div>`:''}return ''}
 
 /* 1 · reports can go to a coach */
