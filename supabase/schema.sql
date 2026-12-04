@@ -74,6 +74,9 @@ language sql stable security definer set search_path = public as $$
     when col = 'athletes' then rid = any(public.my_athletes())
     when col in ('injuries','absences','hwdone','awards') then d->>'athlete' = any(public.my_athletes())
     when col = 'incidents' then d->>'athlete' = any(public.my_athletes()) and d->>'status' = 'approved'
+    when col = 'scores' then (d->>'shared') = 'true' and exists (
+      select 1 from public.docs x where x.collection = 'athletes' and x.id = any(public.my_athletes())
+        and (coalesce(x.data->'classes','[]'::jsonb) ? (d->>'team') or x.data->>'level' = d->>'team'))
     else false
   end
 $$;
