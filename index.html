@@ -336,6 +336,13 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .chip.tagc{cursor:pointer;border:1px solid var(--line);font:500 12.5px Inter;background:var(--card);color:var(--ink)}.chip.tagc span{opacity:.55;margin-left:2px}.chip.tagc.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .tagsug{margin-top:-4px}.tagsug .chip{cursor:pointer;border:1px dashed var(--line);background:none;color:var(--mute);font:500 12px Inter}
 .rdr .qd{min-height:34px;padding:4px 12px;font-size:13px}
+#scanOv{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--pink);margin:4px auto 12px;animation:spn 0.9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
+.scanb{width:100%;justify-content:center;margin:0 0 14px}
+.scanok{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px}.scanok>svg{flex:none;margin-top:2px}
+.scanw{margin-top:8px;color:var(--ink)}.scanw ul{margin:4px 0 0;padding-left:20px}
+.linkb svg{width:18px;height:18px}
+.linkb{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -573,14 +580,14 @@ const planCard=(p,ro)=>{const isP=!!p.levels;const team=isP?S.athletes.filter(a=
 ${ro?'':`<div class="acts"><button data-a="printP" data-id="${p.id}" aria-label="Print">${I('print')}</button>${isP?`<button data-a="shareP" data-id="${p.id}" aria-label="Share with coaches" title="Share with coaches">${I('send')}</button><button data-a="copyP" data-id="${p.id}" aria-label="Copy to another day">${I('copy')}</button>`:''}<button data-a="${isP?'editP':'editT'}" data-id="${p.id}" aria-label="Edit">${I('edit')}</button><button data-a="${isP?'delP':'delT'}" data-id="${p.id}" aria-label="Delete">${I('trash')}</button></div>`}</div>
 ${p.kpi?`<div class="kpi" style="margin-top:14px"><b>KPI:</b> ${esc(p.kpi)}</div>`:''}${p.learn?`<p style="margin:0 0 6px"><b>Today we are learning to:</b> ${esc(p.learn)}</p>`:''}
 ${planTable(p)}
-${p.notes?`<div class="notes">Notes: ${esc(p.notes)}</div>`:''}
+${p.notes?`<div class="notes">Notes: ${esc(p.notes)}</div>`:''}${p.scan?`<button class="linkb" data-a="viewScan" data-v="${esc(p.scan)}" style="margin-top:8px">${I('cam')} View handwritten original</button>`:''}
 ${p.prep&&!ro?`<div class="grid" style="gap:12px;margin-top:12px"><label class="form" style="gap:6px;font-weight:600;font-size:14px">Assessment quick notes<textarea data-pf="assess" data-id="${p.id}" style="min-height:70px">${esc(p.assess||'')}</textarea></label><label class="form" style="gap:6px;font-weight:600;font-size:14px">Athlete of the day<select data-pf="aotd" data-id="${p.id}"><option value="">Choose…</option>${team.map(a=>`<option value="${a.id}" ${a.id===p.aotd?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label></div>`:p.prep&&(p.assess||p.aotd)?`<p><b>Assessment:</b> ${esc(p.assess||'–')}<br><b>Athlete of the day:</b> ${esc(p.aotd?aName(p.aotd):'–')}</p>`:''}
 </div>`};
 const plansByLevel=(list,ro)=>viewTeams().map(l=>{const ps=list.filter(p=>(p.levels||[]).includes(l)).sort((a,b)=>(a.prep&&b.prep)?(a.prep.term-b.prep.term||a.prep.week-b.prep.week):((a.date||'9')+a.day)<((b.date||'9')+b.day)?-1:1);
 const tc=teamCoaches(l);return ps.length?`<div class="team" style="margin-top:18px"><h2>${esc(l)} <span class="foot" style="font-style:normal">${ps.length} plan${ps.length>1?'s':''}${tc.length?' · coached by '+tc.map(c=>esc(nm(c))).join(', '):''}</span></h2>${ro?'':`<button class="btn ghost" data-a="newPlanFor" data-v="${esc(l)}">${I('plus')} Plan for ${esc(l)}</button>`}</div>`+ps.map(p=>planCard(p,ro)).join(''):''}).join('');
 V.plans=()=>{const list=S.plans;
 return head('Lesson Plans','Grouped by class. Each plan is a run sheet: activity, time, and the activity description &amp; drills — rotational activities can hold several stations, each with its own drills.')+
-`<div class="grid" style="gap:12px;margin-bottom:22px"><button class="btn" data-a="editP">${I('plus')} Create Lesson Plan</button><button class="btn" data-a="prepWS" style="background:var(--grad);color:#111">${I('book')} Prep Worksheet (Terms 1–2)</button></div><div class="bar">${scopeBar()}<select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn ghost" data-t="sub">${I('print')} Substitute sheet</button></div>`+sharedWithMe()+(plansByLevel(list)||'<div class="card empty">No plans yet.</div>')};
+`<div class="grid" style="gap:12px;margin-bottom:22px"><button class="btn" data-a="editP">${I('plus')} Create Lesson Plan</button><button class="btn" data-a="prepWS" style="background:var(--grad);color:#111">${I('book')} Prep Worksheet (Terms 1–2)</button><button class="btn ghost" data-a="scanP">${I('cam')} Scan handwritten plan</button></div><div class="bar">${scopeBar()}<select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn ghost" data-t="sub">${I('print')} Substitute sheet</button></div>`+sharedWithMe()+(plansByLevel(list)||'<div class="card empty">No plans yet.</div>')};
 
 const drillPick=()=>`<select class="sd"><option value="">+ Link a drill from the library…</option>${S.drills.map(d=>`<option value="${d.id}">${esc(d.name)}${d.event?' · '+esc(d.event):''}${(d.tags||[]).length?' · #'+d.tags.map(esc).join(' #'):''}</option>`).join('')}</select><button type="button" class="btn ghost qd" data-a="qDrill">${I('up')} Upload new drill</button>`;
 const edChips=ids=>(ids||[]).map(id=>drill(id)?`<span class="chip p">${esc(drill(id).name)}<button type="button" data-a="rmDr" data-v="${id}" aria-label="Remove">×</button></span>`:'').join('');
@@ -592,8 +599,8 @@ const holder=el=>el.closest('.rot')||el.closest('.sr');
 function wireRows(){$('#stl').addEventListener('change',e=>{const t=e.target;if(t.classList.contains('sd')&&t.value){const h=holder(t);const ids=JSON.parse(h.dataset.drills||'[]');if(!ids.includes(t.value))ids.push(t.value);h.dataset.drills=JSON.stringify(ids);h.querySelector(':scope > .rdr').innerHTML=edChips(ids)+drillPick()}
 if(t.classList.contains('rr')){const box=t.closest('.sr').querySelector(':scope > .rots');box.hidden=!t.checked}})}
 function planForm(p,tpl){const isNew=!p||!p.id;p=p||{id:'',title:'',event:'Full practice',levels:[],day:dow(TODAY),repeat:true,date:'',start:'',rows:[{a:'',m:10,desc:''}],notes:''};const rows=rowsOf(p);
-$('#dlgBody').innerHTML=`<h2>${p.id?'Edit':'Create'} ${tpl?'template':'lesson plan'}</h2><form class="form" id="pf">
-${!tpl&&isNew&&S.templates.length?`<label>Start from a template<select id="useT"><option value="">Blank plan</option>${S.templates.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select></label>`:''}
+$('#dlgBody').innerHTML=`<h2>${p.id?'Edit':'Create'} ${tpl?'template':'lesson plan'}</h2>${!tpl&&isNew?(p._scanned?`<div class="scanok">${I('check')} <div><b>Read from your handwritten plan.</b> Check each activity and time, then Save.${p.scan?` <button type="button" class="linkb" data-a="viewScan" data-v="${esc(p.scan)}">View photo</button>`:''}${(p._warn||[]).length?`<div class="scanw"><b>Couldn't read clearly:</b><ul>${p._warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:''}</div></div>`:`<button type="button" class="btn ghost scanb" data-a="scanP">${I('cam')} Scan a handwritten plan instead</button>`):''}<form class="form" id="pf">
+${!tpl&&isNew&&!p._scanned&&S.templates.length?`<label>Start from a template<select id="useT"><option value="">Blank plan</option>${S.templates.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select></label>`:''}
 <label>Title<input name="title" required value="${esc(p.title)}"></label>
 <label>Focus<select name="event">${opts(['Full practice',...S.events],p.event)}</select></label>
 ${tpl?'':`<div><b>Teams</b><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="lv" value="${esc(l)}" ${p.levels.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
@@ -606,7 +613,7 @@ ${p.kpi?`<label>KPI<textarea name="kpi" style="min-height:60px">${esc(p.kpi)}</t
 const ut=$('#useT');if(ut)ut.onchange=()=>{const t=S.templates.find(x=>x.id===ut.value);if(t)planForm({...p,id:'',title:t.title,event:t.event,rows:JSON.parse(JSON.stringify(rowsOf(t))),notes:t.notes})};
 wireRows();wirePlanAuto();
 $('#pf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const lv=f.getAll('lv');if(!tpl&&!lv.length)return toast('Pick at least one team');
-const base={title:f.get('title'),event:f.get('event'),start:f.get('start')||'',rows:readRows(),notes:f.get('notes')};if(f.has('kpi')){base.kpi=f.get('kpi');base.learn=f.get('learn')}
+const base={title:f.get('title'),event:f.get('event'),start:f.get('start')||'',rows:readRows(),notes:f.get('notes')};if(p.scan&&!tpl)base.scan=p.scan;if(f.has('kpi')){base.kpi=f.get('kpi');base.learn=f.get('learn')}
 if(tpl){const n={id:p.id||uid(),...base};delete n.stations;const i=S.templates.findIndex(x=>x.id===n.id);i>=0?S.templates[i]=n:S.templates.push(n)}
 else{const old=S.plans.find(x=>x.id===p.id);const n={...(old||{}),id:p.id||uid(),by:old?.by||ME(),editedBy:ME(),editedAt:Date.now(),...base,levels:lv,coaches:f.getAll('pc'),day:+f.get('day'),repeat:!!f.get('repeat'),date:f.get('date')||''};delete n.stations;if(n.date)n.day=dow(n.date);const i=S.plans.findIndex(x=>x.id===n.id);i>=0?S.plans[i]=n:S.plans.push(n)}
 $('#dlg').close();render();toast('Saved')};if(!$('#dlg').open)$('#dlg').showModal()}
@@ -1105,6 +1112,38 @@ else return;render()});
 
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
+P.cam='<path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>';
+/* ── Scan a handwritten plan (Gemini via the "scan-plan" Edge Function) ── */
+function shrinkImg(file,max=2000){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('Could not read that photo')),'image/jpeg',.85)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Could not open that photo — try a JPG or PNG'))};img.src=u})}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+const normN=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const findTeam=t=>{const n=normN(t);return S.levels.find(l=>normN(l)===n)||S.levels.find(l=>n&&(normN(l).includes(n)||n.includes(normN(l))))};
+const findDrill=t=>{const n=normN(t);if(!n)return null;const d=S.drills.find(x=>normN(x.name)===n)||S.drills.find(x=>normN(x.name).includes(n)||n.includes(normN(x.name)));return d?d.id:null};
+const numMin=v=>{if(typeof v==='number')return v>0?v:0;const p=parseDur(String(v||''));return isNaN(p)?0:p};
+function scanToPlan(g,keep){const rows=(g.rows||[]).map(r=>{const o={a:String(r.activity||'').trim(),m:Math.round(numMin(r.minutes)*60)/60,desc:String(r.description||'').trim(),drills:[...new Set((r.drills||[]).map(findDrill).filter(Boolean))],skills:[]};
+const st=(r.stations||[]).filter(s=>s&&(s.name||(s.drills||[]).length));if(st.length){o.rot=st.map(s=>({n:String(s.name||'').trim(),drills:[...new Set((s.drills||[]).map(findDrill).filter(Boolean))]}));o.every=numMin(r.every)||5}return o}).filter(r=>r.a||r.desc||r.rot);
+const teams=[...new Set((g.teams||[]).map(findTeam).filter(Boolean))];const date=/^\d{4}-\d{2}-\d{2}$/.test(g.date||'')?g.date:'';const start=/^\d{1,2}:\d{2}$/.test(g.start||'')?g.start.padStart(5,'0'):'';
+const levels=keep&&keep.levels.length?keep.levels:teams;const d=keep&&keep.date||date;
+const focus=[...S.events].find(e=>normN(e)===normN(g.focus))||'Full practice';
+return {id:'',title:keep&&keep.title||String(g.title||'').trim()||(levels[0]?`${levels[0]}${d?' — '+new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}):''}`:'Scanned plan'),
+event:focus,levels,day:d?dow(d):(keep?keep.day:dow(TODAY)),repeat:keep?keep.repeat&&!d:!d,date:d,start:keep&&keep.start||start||(levels[0]?clsStart(levels[0],d):''),
+coaches:keep&&keep.coaches.length?keep.coaches:[...new Set([ME(),...levels.flatMap(l=>d?coachesOn(l,d):teamCoaches(l))])],rows:rows.length?rows:[{a:'',m:10,desc:''}],notes:String(g.notes||'').trim(),
+_warn:(g.unclear||[]).map(String).filter(Boolean),_scanned:true}}
+function scanBusy(on){let o=$('#scanOv');if(on&&!o){o=document.createElement('div');o.id='scanOv';o.innerHTML=`<div class="card" style="max-width:340px;text-align:center"><div class="spin"></div><b style="font-size:18px">Reading your plan…</b><p class="foot" style="font-style:normal;margin:6px 0 0">This usually takes 10–30 seconds.</p></div>`;($('#dlg').open?$('#dlg'):document.body).appendChild(o)}if(!on&&o)o.remove()}
+XA.scanP=()=>{if(!sb||!assets)return toast('Scanning works in the live app for coaches and admins');
+const f=$('#pf');let keep=null;if(f&&f.querySelector('#pcList')){const fd=new FormData(f);keep={title:fd.get('title')||'',levels:fd.getAll('lv'),coaches:fd.getAll('pc'),day:+fd.get('day'),repeat:!!fd.get('repeat'),date:fd.get('date')||'',start:fd.get('start')||''}}
+const inp=document.createElement('input');inp.type='file';inp.accept='image/*,application/pdf';inp.style.display='none';document.body.appendChild(inp);
+inp.onchange=async()=>{const file=inp.files[0];inp.remove();if(!file)return;
+if(file.size>25e6)return toast('That file is too big — try a smaller photo');scanBusy(true);
+try{const isPdf=file.type==='application/pdf';const blob=isPdf?file:await shrinkImg(file);const mime=isPdf?'application/pdf':'image/jpeg';
+const up=assets.upload(new File([blob],(isPdf?'plan-scan.pdf':'plan-scan.jpg'),{type:mime})).catch(()=>null);
+const {data,error}=await sb.functions.invoke('scan-plan',{body:{image:await b64(blob),mime,teams:S.levels,drills:S.drills.map(d=>d.name),focuses:S.events,today:TODAY}});
+if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}if(/not found|Failed to send|404/i.test(m))m='Scanning isn\'t switched on yet — the scan-plan function needs deploying in Supabase';throw new Error(m)}
+if(!data||data.error)throw new Error(data&&data.error||'No answer from Gemini');const p=scanToPlan(data.plan||{},keep);const a=await up;if(a)p.scan=a.id;
+scanBusy(false);planForm(p);toast(p.rows.length&&p.rows[0].a?`Read ${p.rows.length} activit${p.rows.length>1?'ies':'y'} — check and save`:'Couldn\'t find activities — check the photo')}
+catch(e){scanBusy(false);toast(e.message||'Scan failed')}};inp.click();return true};
+XA.viewScan=async b=>{const path=b.dataset.v;if(!sb)return true;const {data}=await sb.storage.from('media').createSignedUrl(path,3600);if(data&&data.signedUrl)window.open(data.signedUrl,'_blank','noopener');else toast('Couldn\'t open the original');return true};
+
 function navCoach(){const g=grpOf(tab);return CG.map(x=>`<button class="tile gsec ${x===g?'on':''}" data-g="${x.k}">${I(x.ic)}<span class="lg">${x.l}</span>${x.k==='hub'&&(unreadAlerts().length+openCover().length)?`<span class="badge">${unreadAlerts().length+openCover().length}</span>`:''}<span class="sm">${x.s}</span></button>`+(x===g&&x.t.length>1?`<div class="subt">${x.t.map(([k,l])=>`<button class="stab ${k===tab?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>`:'')).join('')}
 
 /* ----- 1 · Athletes: contacts, homework & workouts ----- */
