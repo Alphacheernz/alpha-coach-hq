@@ -346,6 +346,11 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .evb{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.evh{display:flex;gap:8px;align-items:center;font-size:17px}.evh svg{width:20px;height:20px}
 .eve{background:var(--soft);border-radius:12px;padding:10px 14px;margin:8px 0}.eve p{margin:4px 0 0;white-space:normal}.evm{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.eva{margin-left:auto;display:flex;gap:12px;font-size:14px}
 .evn{margin-top:10px}.evt{width:100%;min-height:80px;margin-top:4px;box-sizing:border-box}
+.rollb{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.rollb>summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-size:17px;list-style:none}.rollb>summary::-webkit-details-marker{display:none}.rollb>summary svg{width:20px;height:20px}.rollb>summary::after{content:'▾';margin-left:auto;color:var(--mute)}.rollb[open]>summary::after{content:'▴'}
+.rollt{margin:8px 0 14px}.rollt>.ch{align-items:center;margin-bottom:6px}.rollr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.status.sm{margin:0}.status.sm button{min-height:34px;padding:4px 10px;font-size:13px}.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.lastb{display:flex;gap:8px;align-items:center;width:100%;margin-top:12px;background:var(--pinkbg);color:var(--ink);border:0;border-radius:12px;padding:10px 14px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}.lastb svg{width:18px;height:18px;flex:none}
+.lastev{background:var(--pinkbg);border-radius:12px;padding:10px 14px}.lastev>summary{cursor:pointer;font-weight:600;display:flex;gap:8px;align-items:center}.lastev>summary svg{width:18px;height:18px}.lastev .eve{background:var(--card)}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -581,9 +586,9 @@ const rot=(r.rot||[]).length?(print?`<p><b>Rotation — every ${r.every?durLabel
 return `<tr><td>${esc(r.a)}</td><td class="tt">${tm}${m?durLabel(m):''}</td><td><div class="d">${esc(r.desc||'')}</div>${rot}${(r.skills||[]).length?`<div class="chips">${r.skills.map(k=>`<span class="chip p">${print?'☑ ':''}${esc(k)}</span>`).join('')}</div>`:''}${!print&&(r.drills||[]).length?`<div class="chips">${dchips(r.drills)}</div>`:print?(r.drills||[]).map(id=>drill(id)?'<br>Drill: '+esc(drill(id).name):'').join(''):''}</td></tr>`}).join('')}</tbody></table><p class="foot" style="font-style:normal;margin:4px 0 0">Total ${durLabel(tot)}${p.start?` · ${clock(toMin(p.start))}–${clock(toMin(p.start)+tot)}`:''}</p>`};
 const planCard=(p,ro)=>{const isP=!!p.levels;const team=isP?S.athletes.filter(a=>cls(a).some(c=>p.levels.includes(c))):[];return `<div class="card"><div class="ch"><div style="display:flex;gap:16px;align-items:center"><div class="pi">${I(p.prep?'book':'pencil')}</div><div><p class="name" style="font-size:22px">${esc(p.title)}</p><p class="meta" style="margin:0">${p.prep?`Prep worksheet · Term ${p.prep.term}, Week ${p.prep.week}`:esc(p.event||'')}${isP?' • '+p.levels.map(esc).join(', '):''}</p><span class="foot" style="font-style:normal">${isP?(p.date?nice(p.date):(p.repeat?'Every '+DAYS[p.day]:DAYS[p.day])):'Template'}${isP&&p.levels.length>1?' · shared with '+p.levels.map(esc).join(', '):''}${(p.sharedWith||[]).length?' · shared with coaches: '+p.sharedWith.map(c=>esc(nm(c))).join(', '):''}${p.editedBy&&p.editedBy!==p.by?' · last edited by '+esc(nm(p.editedBy)):''}${p.by?' · by '+esc(nm(p.by)):''}${(p.coaches||[]).length?' · coaches: '+p.coaches.map(c=>esc(nm(c))).join(', '):''}</span></div></div>
 ${ro?'':`<div class="acts"><button data-a="printP" data-id="${p.id}" aria-label="Print">${I('print')}</button>${isP?`<button data-a="shareP" data-id="${p.id}" aria-label="Share with coaches" title="Share with coaches">${I('send')}</button><button data-a="copyP" data-id="${p.id}" aria-label="Copy to another day">${I('copy')}</button>`:''}<button data-a="${isP?'editP':'editT'}" data-id="${p.id}" aria-label="Edit">${I('edit')}</button><button data-a="${isP?'delP':'delT'}" data-id="${p.id}" aria-label="Delete">${I('trash')}</button></div>`}</div>
-${p.kpi?`<div class="kpi" style="margin-top:14px"><b>KPI:</b> ${esc(p.kpi)}</div>`:''}${p.learn?`<p style="margin:0 0 6px"><b>Today we are learning to:</b> ${esc(p.learn)}</p>`:''}
+${isP?lastEvBtn(p):''}${p.kpi?`<div class="kpi" style="margin-top:14px"><b>KPI:</b> ${esc(p.kpi)}</div>`:''}${p.learn?`<p style="margin:0 0 6px"><b>Today we are learning to:</b> ${esc(p.learn)}</p>`:''}
 ${planTable(p)}
-${p.notes?`<div class="notes">Notes: ${esc(p.notes)}</div>`:''}${p.scan?`<button class="linkb" data-a="viewScan" data-v="${esc(p.scan)}" style="margin-top:8px">${I('cam')} View handwritten original</button>`:''}${isP?evalBox(p):''}
+${p.notes?`<div class="notes">Notes: ${esc(p.notes)}</div>`:''}${p.scan?`<button class="linkb" data-a="viewScan" data-v="${esc(p.scan)}" style="margin-top:8px">${I('cam')} View handwritten original</button>`:''}${isP?rollBox(p):''}${isP?evalBox(p):''}
 ${p.prep&&!ro?`<div class="grid" style="gap:12px;margin-top:12px"><label class="form" style="gap:6px;font-weight:600;font-size:14px">Assessment quick notes<textarea data-pf="assess" data-id="${p.id}" style="min-height:70px">${esc(p.assess||'')}</textarea></label><label class="form" style="gap:6px;font-weight:600;font-size:14px">Athlete of the day<select data-pf="aotd" data-id="${p.id}"><option value="">Choose…</option>${team.map(a=>`<option value="${a.id}" ${a.id===p.aotd?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label></div>`:p.prep&&(p.assess||p.aotd)?`<p><b>Assessment:</b> ${esc(p.assess||'–')}<br><b>Athlete of the day:</b> ${esc(p.aotd?aName(p.aotd):'–')}</p>`:''}
 </div>`};
 const plansByLevel=(list,ro)=>viewTeams().map(l=>{const ps=list.filter(p=>(p.levels||[]).includes(l)).sort((a,b)=>(a.prep&&b.prep)?(a.prep.term-b.prep.term||a.prep.week-b.prep.week):((a.date||'9')+a.day)<((b.date||'9')+b.day)?-1:1);
@@ -609,6 +614,7 @@ ${!tpl&&isNew&&!p._scanned&&S.templates.length?`<label>Start from a template<sel
 ${tpl?'':`<div><b>Teams</b><div class="checks">${S.levels.map(l=>`<label><input type="checkbox" name="lv" value="${esc(l)}" ${p.levels.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div></div>
 <div id="pcBox"><b>Coaches on this plan</b> <span class="foot">(ticked automatically for each team you pick)</span><div class="checks" id="pcList">${coachList().map(c=>`<label><input type="checkbox" name="pc" value="${c}" ${(p.coaches||[...new Set(p.levels.flatMap(l=>teamCoaches(l)))]).includes(c)?'checked':''}>${esc(nm(c))}</label>`).join('')||'<span class="foot">No coach logins yet.</span>'}</div></div>
 <div class="bar" style="margin:0"><label>Day<select name="day">${DAYS.map((d,i)=>`<option value="${i}" ${i===p.day?'selected':''}>${d}</option>`).join('')}</select></label><div class="checks"><label><input type="checkbox" name="repeat" ${p.repeat?'checked':''}>Repeat weekly</label></div><label>or date<input type="date" name="date" value="${esc(p.date)}"></label></div>`}
+<div id="lastEv">${tpl?'':lastEvPanel(p.levels,p.date||nextOcc(p.day),p.id)}</div>
 <label>Start time <span class="foot" style="font-weight:400">(optional — fills in the clock time for each activity)</span><input type="time" name="start" value="${esc(p.start||'')}"></label>
 ${p.kpi?`<label>KPI<textarea name="kpi" style="min-height:60px">${esc(p.kpi)}</textarea></label><label>Today we are learning to…<input name="learn" value="${esc(p.learn||'')}"></label>`:''}
 <div><b>Activities</b> <span class="foot">Activity · Time (minutes, or 1:30 for 1 min 30 sec) · Description &amp; drills</span><div id="stl" style="margin-top:8px">${rows.map(stRow).join('')}</div><button type="button" class="btn ghost" data-a="addSt">${I('plus')} Add activity</button></div>
@@ -1115,6 +1121,36 @@ else return;render()});
 
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
+
+/* ── Roll attached to a plan ── */
+const nextOcc=d=>{d=+d||0;for(let i=0;i<7;i++){const x=addD(TODAY,i);if(dow(x)===d)return x}return TODAY};
+const lastOcc=d=>{d=+d||0;for(let i=0;i<7;i++){const x=addD(TODAY,-i);if(dow(x)===d)return x}return TODAY};
+const planNext=p=>p.date||nextOcc(p.day);
+const rollD={},rollOpen=new Set();
+const rollDate=p=>rollD[p.id]||p.date||lastOcc(p.day);
+const rollKids=(l,d)=>S.athletes.filter(a=>inC(a,l)&&schedIn(a,l,d)).sort((a,b)=>a.name.localeCompare(b.name));
+const rollBox=p=>{const d=rollDate(p);const lab={P:'Present',A:'Absent',T:'Tardy',L:'Left early'};let tot=0,mk=0,pr=0,ab=0;
+const teams=(p.levels||[]).map(l=>({l,as:rollKids(l,d)})).filter(t=>t.as.length);teams.forEach(t=>t.as.forEach(a=>{tot++;const r=att(d,a.id,t.l);if(r.s){mk++;if(r.s==='A')ab++;else pr++}}));
+return `<details class="rollb" data-id="${p.id}" ${rollOpen.has(p.id)?'open':''}><summary>${I('check')} <b>Roll</b> <span class="foot" style="font-style:normal">${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})} · ${tot?`${mk}/${tot} marked${mk?` · ${pr} here, ${ab} absent`:''}`:'no athletes scheduled'}</span></summary>
+<div class="bar" style="margin:10px 0"><label class="foot" style="font-style:normal;display:flex;gap:6px;align-items:center">Session <input type="date" data-rolld="${p.id}" value="${d}"></label></div>
+${teams.map(t=>`<div class="rollt"><div class="ch"><b>${esc(t.l)}</b><button class="btn green sm" data-a="rollAllP" data-id="${p.id}" data-c="${esc(t.l)}">${I('check')} Mark rest present</button></div>${t.as.map(a=>{const r=att(d,a.id,t.l);const n=absFor(a.id,d);const inj=openInj(a.id);
+return `<div class="rollr"><div><b>${esc(a.name)}</b>${n?` <span class="flag abs">${I('away')} Notified absent · ${esc(n.reason)}</span>`:''}${inj.map(x=>` <span class="flag inj">${I('band')} ${esc(x.part)}</span>`).join('')}</div><div class="status sm">${['P','A','T','L'].map(k=>`<button class="${r.s===k?'on':''}" data-a="rollAtt" data-id="${p.id}" data-v="${a.id}" data-c="${esc(t.l)}" data-k="${k}">${lab[k]}</button>`).join('')}</div></div>`}).join('')}</div>`).join('')||`<p class="foot" style="font-style:normal">No athletes are scheduled for ${esc((p.levels||[]).join(', '))} on this day.</p>`}</details>`};
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('rollb'))return;d.open?rollOpen.add(d.dataset.id):rollOpen.delete(d.dataset.id)},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rolld){if(t.value)rollD[t.dataset.rolld]=t.value;rollOpen.add(t.dataset.rolld);render()}});
+XA.rollAtt=(b,id)=>{const p=S.plans.find(x=>x.id===id);if(!p)return true;const d=rollDate(p);const m=S.attendance[d]=S.attendance[d]||{};const aid=b.dataset.v,k=b.dataset.k,key=aid+'~'+b.dataset.c;const cur=m[key]||m[aid];delete m[aid];if(cur&&cur.s===k)delete m[key];else m[key]={s:k,t:(k==='T'||k==='L')?new Date().toTimeString().slice(0,5):''};rollOpen.add(id);save()};
+XA.rollAllP=(b,id)=>{const p=S.plans.find(x=>x.id===id);if(!p)return true;const d=rollDate(p);const m=S.attendance[d]=S.attendance[d]||{};const l=b.dataset.c;rollKids(l,d).forEach(a=>{if(!marked(d,a.id,l))m[a.id+'~'+l]={s:'P'}});rollOpen.add(id);save();toast(l+': everyone unmarked is now present')};
+
+/* ── Link to the last session's evaluations ── */
+const evSess=e=>e.session||new Date(e.at).toISOString().slice(0,10);
+function lastEvals(levels,before){levels=levels||[];if(!levels.length)return null;let best='';const all=[];
+S.plans.forEach(pl=>{if(!(pl.levels||[]).some(l=>levels.includes(l)))return;(pl.evals||[]).forEach(e=>{const sd=evSess(e);if(sd<before){all.push({e,pl,sd});if(sd>best)best=sd}})});
+if(!best)return null;return {date:best,list:all.filter(x=>x.sd===best).sort((a,b)=>a.e.at-b.e.at)}}
+const evNice=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const lastEvList=le=>le.list.map(x=>`<div class="eve"><div class="evm"><b>${esc(nm(x.e.by))}</b><span class="foot" style="font-style:normal">${esc(x.pl.title||'')}</span></div><p>${esc(x.e.text).replace(/\n/g,'<br>')}</p></div>`).join('');
+const lastEvBtn=p=>{const le=lastEvals(p.levels,planNext(p));return le?`<button class="lastb" data-a="showLastEv" data-id="${p.id}">${I('note')} Last session's evaluation · ${evNice(le.date)} (${le.list.length})</button>`:''};
+const lastEvPanel=(levels,before)=>{const le=lastEvals(levels,before||TODAY);return le?`<details class="lastev"><summary>${I('note')} Last session's evaluation · ${evNice(le.date)} (${le.list.length}) — tap to read</summary>${lastEvList(le)}</details>`:''};
+XA.showLastEv=(b,id)=>{const p=S.plans.find(x=>x.id===id);const le=p&&lastEvals(p.levels,planNext(p));if(!le)return true;
+$('#dlgBody').innerHTML=`<h2>Last session's evaluation</h2><p class="sub">${esc(p.levels.join(', '))} · ${evNice(le.date)}</p>${lastEvList(le)}<div class="bar" style="margin-top:14px"><button class="btn ghost" data-a="close">Close</button></div>`;if(!$('#dlg').open)$('#dlg').showModal();return true};
 
 /* ── Coach evaluations on a lesson plan (many entries, visible to every coach who can see the plan) ── */
 const evalWhen=t=>new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
@@ -1697,7 +1733,7 @@ const clsStart=(l,d)=>{const r=parseRange(d?((cInfo(l).times||{})[dow(d)]||''):'
 function wirePlanAuto(){const f=$('#pf');if(!f||!f.querySelector('#pcList'))return;
 const dateOf=()=>(f.querySelector('[name=date]')||{}).value||'';
 const fillStart=()=>{const st=f.querySelector('[name=start]');const d=dateOf();if(!st||st.value||!d)return;const lv=$$('#pf input[name=lv]:checked').map(x=>x.value);for(const l of lv){const t=clsStart(l,d);if(t){st.value=t;break}}};
-f.addEventListener('change',e=>{const t=e.target;if(t.name==='lv'&&t.checked){const d=dateOf();(d?coachesOn(t.value,d):teamCoaches(t.value)).forEach(c=>{const cb=f.querySelector(`input[name=pc][value="${c}"]`);if(cb&&!cb.checked){cb.checked=true;cb.closest('label').classList.add('flash');setTimeout(()=>cb.closest('label').classList.remove('flash'),900)}});fillStart()}
+f.addEventListener('change',e=>{const t=e.target;if(t.name==='lv'||t.name==='date'||t.name==='day'){const le=$('#lastEv');if(le){const fd=new FormData(f);le.innerHTML=lastEvPanel(fd.getAll('lv'),fd.get('date')||nextOcc(+fd.get('day')))}}if(t.name==='lv'&&t.checked){const d=dateOf();(d?coachesOn(t.value,d):teamCoaches(t.value)).forEach(c=>{const cb=f.querySelector(`input[name=pc][value="${c}"]`);if(cb&&!cb.checked){cb.checked=true;cb.closest('label').classList.add('flash');setTimeout(()=>cb.closest('label').classList.remove('flash'),900)}});fillStart()}
 if(t.name==='date'){const d=t.value;if(d){const ds=f.querySelector('[name=day]');if(ds)ds.value=dow(d);const rp=f.querySelector('[name=repeat]');if(rp)rp.checked=false}fillStart()}})}
 
 const allTerms=()=>(S.seasons||[]).flatMap(se=>(se.terms||[]).filter(t=>t.start&&t.end).map(t=>({from:t.start,to:t.end,name:(t.name||'Term '+t.n)+' '+se.year,short:t.name||'Term '+t.n}))).sort((a,b)=>a.from<b.from?-1:1);
