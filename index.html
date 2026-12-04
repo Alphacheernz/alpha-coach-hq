@@ -462,7 +462,7 @@ let cfgLoaded=false;
 const items=k=>SPEC[k]==='map'?Object.entries(S[k]).map(([id,v])=>({id,body:{v}})):S[k].map(o=>({id:o.id,body:o}));
 const cfgBody=()=>({club:S.club,levels:S.levels,prep:S.prep,events:S.events,positions:S.positions,skillLevels:S.skillLevels,classSkill:S.classSkill,classInfo:S.classInfo,focus:S.focus,coaches:S.coaches});
 const chains={};
-function write(path,body){const i=path.indexOf('/');const c=path.slice(0,i),id=path.slice(i+1);const run=()=>(body?sb.from('docs').upsert({collection:c,id,data:JSON.parse(JSON.stringify(body))}):sb.from('docs').delete().match({collection:c,id})).then(({error})=>{if(error)toast(/admin/i.test(error.message)?error.message:'Couldn’t save that change — you may not have permission')},()=>toast('Couldn’t reach the server — check your connection'));chains[path]=(chains[path]||Promise.resolve()).then(run)}
+function write(path,body){noteSent(path,body);const i=path.indexOf('/');const c=path.slice(0,i),id=path.slice(i+1);const run=()=>(body?sb.from('docs').upsert({collection:c,id,data:JSON.parse(JSON.stringify(body))}):sb.from('docs').delete().match({collection:c,id})).then(({error})=>{if(error)toast(/admin/i.test(error.message)?error.message:'Couldn’t save that change — you may not have permission')},()=>toast('Couldn’t reach the server — check your connection'));chains[path]=(chains[path]||Promise.resolve()).then(run)}
 function save(){if(!sb||!myId)return;
 for(const k in SPEC){const seen=new Set();for(const {id,body} of items(k)){seen.add(id);const j=JSON.stringify(body);if(shadow[k][id]!==j){shadow[k][id]=j;write(k+'/'+id,body)}}
 for(const id in shadow[k])if(!seen.has(id)){delete shadow[k][id];write(k+'/'+id,null)}}
@@ -501,7 +501,8 @@ $('#seg').hidden=modes.length<2;$('#seg').innerHTML=modes.map(([k,l])=>`<button 
 $('#live').innerHTML=`<span class="whoami"><span><b>● </b>${esc(nm(myId))} · ${ROLE==='admin'?'Admin':ROLE==='coach'?'Coach':'Parent'}</span><button data-a="chgPw">Change password</button><button data-a="logout">Log out</button></span>`;
 const t=mode==='coach'?CT:mode==='admin'?ADT:AT;
 $('#tiles').className='tiles'+(mode==='coach'?' grp':'');if(mode==='coach')$('#tiles').innerHTML=navCoach();else $('#tiles').innerHTML=t.map(([k,l,ic])=>`<button class="tile ${k===tab?'on':''}" data-t="${k}">${I(ic)}<span>${l}${k==='follow'&&pendRm?`<span class="badge">${pendRm}</span>`:''}</span></button>`).join('');
-$('#main').innerHTML=(V[tab]||V.athletes)();afterRender();save()}
+const _ae=document.activeElement;const _key=_ae&&$('#main').contains(_ae)?focusKey(_ae):null;const _sc=$$('#main .scroll').map(e=>e.scrollLeft);const _same=lastView===tab+'|'+mode;
+$('#main').innerHTML=(V[tab]||V.athletes)();afterRender();if(_same){$$('#main .scroll').forEach((e,i)=>{if(_sc[i])e.scrollLeft=_sc[i]});if(_key){const el=$('#main').querySelector(_key);if(el)el.focus({preventScroll:true})}}lastView=tab+'|'+mode;save()}
 function soft(){if(FMbusy||(tab==='music'&&MU.id&&$('#mtl'))){pend=true;return}const a=document.activeElement;if($('#dlg').open||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox')){pend=true;return}render()}
 $('#dlg').addEventListener('close',()=>{if(pend)render()});
 document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend)soft()},50)});
@@ -1684,6 +1685,13 @@ return xs.length?`<div class="card"><h2>${I('star')} My events</h2>${xs.map(e=>`
 const openCover=()=>S.shifts.filter(x=>x.status==='open'&&x.coach!==ME()&&x.date>=TODAY&&(!(x.ask||[]).length||(x.ask||[]).includes(ME()))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(parseInt(a.time)||0)-(parseInt(b.time)||0));
 function coverBanner(){const xs=openCover();if(!xs.length)return '';const nx=xs[0];
 return `<button class="covsq" data-t="shifts" aria-label="Coach cover needed: ${xs.length} session${xs.length===1?'':'s'} — see details"><span class="cvk">COACH COVER NEEDED</span><b>${xs.length}</b><span class="cvs">session${xs.length===1?'':'s'}</span><span class="cvn">Next: ${nx.date===TODAY?'Today':nx.date===addD(TODAY,1)?'Tomorrow':new Date(nx.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}</span></button>`}
+
+let lastView='';
+const focusKey=el=>{if(el.id)return '#'+CSS.escape(el.id);const at=[...el.attributes].filter(a=>a.name.startsWith('data-')&&a.name!=='data-a').map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('');return at?el.tagName.toLowerCase()+at:null};
+const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o);
+const SENT={};
+function noteSent(path,body){const h=SENT[path]=SENT[path]||[];h.push({j:body?stable(JSON.parse(JSON.stringify(body))):null,t:Date.now()});while(h.length>20||(h.length&&Date.now()-h[0].t>60e3&&h.length>1))h.shift()}
+function staleEcho(path,data){const h=SENT[path];if(!h||!h.length)return false;const j=stable(data);const k=h.findIndex(x=>x.j===j);return k>=0&&k<h.length-1}
 /* ---------- Users & Logins (admin) ---------- */
 let uQ='',uRole='All';
 const genPw=()=>{const w=['Gold','Flip','Jump','Star','Cheer','Bright','Tumble','Spark','Shine','Glow'];const n=()=>Math.floor(Math.random()*90+10);return w[Math.floor(Math.random()*w.length)]+w[Math.floor(Math.random()*w.length)].toLowerCase()+n()+n()};
@@ -1749,7 +1757,7 @@ async function loadAll(){S=blank();for(const k in SPEC)shadow[k]={};cfgLoaded=fa
 for(;;){const {data,error}=await sb.from('docs').select('collection,id,data').range(from,from+N-1);if(error)throw error;data.forEach(r=>applyRow(r.collection,r.id,r.data,false));if(data.length<N)break;from+=N}
 cfgLoaded=true;if(!cfgShadow)cfgShadow=isAdmin?'':JSON.stringify(cfgBody())}
 let chan=null;
-function subscribe(){if(chan)sb.removeChannel(chan);chan=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const del=p.eventType==='DELETE';const r=del?p.old:p.new;if(!r||!r.collection)return;applyRow(r.collection,r.id,r.data,del);soft()}).subscribe()}
+function subscribe(){if(chan)sb.removeChannel(chan);chan=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const del=p.eventType==='DELETE';const r=del?p.old:p.new;if(!r||!r.collection)return;if(!del&&staleEcho(r.collection+'/'+r.id,r.data))return;applyRow(r.collection,r.id,r.data,del);soft()}).subscribe()}
 
 async function start(){showAuth('<p class="foot">Loading your gym…</p>');const {data:{session}}=await sb.auth.getSession();if(!session)return loginScreen();
 myId=session.user.id;const {data:prof,error}=await sb.from('profiles').select('*').eq('id',myId).single();
