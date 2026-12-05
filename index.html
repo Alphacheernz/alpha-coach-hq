@@ -405,6 +405,7 @@ h2.ok svg{color:var(--good,#2e7d4f)}h2.chg svg{color:var(--pink)}.insr{padding:1
 .fbqs{display:grid;gap:10px;margin:8px 0}.fbq{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft);display:grid;gap:8px}.fbq .acts button{background:none;border:0;cursor:pointer;font-size:16px;padding:4px 6px;color:var(--ink)}.fbq .acts button[disabled]{opacity:.3}
 .tk .tkh{display:flex;gap:12px;align-items:flex-start}.tkc{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center;color:#fff;margin-top:2px}.tkc.on{background:var(--good,#2e7d4f);border-color:var(--good,#2e7d4f)}.tkc svg{width:16px;height:16px}.tk .acts{display:flex;gap:4px}.tk .acts button{background:none;border:0;cursor:pointer;color:var(--mute);padding:4px}.tk .acts svg{width:18px;height:18px}
 .tkd b{text-decoration:line-through;color:var(--mute)}.tkdesc{margin:10px 0 0 42px;white-space:normal}.tkl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0 42px}.tkl a{text-decoration:none}.tklr{display:grid;grid-template-columns:1fr 1.4fr 36px;gap:6px;margin:6px 0}@media(max-width:560px){.tklr{grid-template-columns:1fr 36px}.tklr .tklu{grid-column:1;grid-row:2}}
+.atile.hot b{color:var(--bad)}.card>.hrrow:first-child{border-top:0}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -565,7 +566,7 @@ const drill=id=>S.drills.find(d=>d.id===id);
 const hwDone=h=>(S.hwdone||[]).filter(x=>x.hw===h.id).map(x=>x.athlete).concat(h.done||[]);
 
 function render(){pend=false;try{checkAwards()}catch(e){console.warn(e)}$('#logo').textContent=S.club;$('#gear').innerHTML=I('gear');
-const pendRm=isAdmin?(S.removals||[]).filter(x=>x.status==='pending').length+(S.incidents||[]).filter(x=>x.status==='submitted').length:0;const AOK=admTabs();if(mode==='admin'&&!AOK.length)mode='coach';if(mode==='admin'&&!AOK.some(x=>x[0]===tab))tab=AOK[0][0];const pendShow=AOK.some(x=>x[0]==='follow')?pendRm:0;const modes=ROLE==='parent'?[['athlete','Athlete']]:[['coach','Coach']].concat(isAdmin?[['athlete','Athlete view']].concat(AOK.length?[['admin','Admin'+(pendShow?`<span class="badge">${pendShow}</span>`:'')]]:[]):[]);
+const pendRm=isAdmin?(S.removals||[]).filter(x=>x.status==='pending').length+(S.incidents||[]).filter(x=>x.status==='submitted').length:0;const AOK=admTabs();if(mode==='admin'&&!AOK.length)mode='coach';if(mode==='admin'&&!AOK.some(x=>x[0]===tab)){if(CT.some(x=>x[0]===tab))mode='coach';else tab=AOK[0][0]}const pendShow=AOK.some(x=>x[0]==='follow')?pendRm:0;const modes=ROLE==='parent'?[['athlete','Athlete']]:[['coach','Coach']].concat(isAdmin?[['athlete','Athlete view']].concat(AOK.length?[['admin','Admin'+(pendShow?`<span class="badge">${pendShow}</span>`:'')]]:[]):[]);
 $('#seg').hidden=modes.length<2;$('#seg').innerHTML=modes.map(([k,l])=>`<button data-m="${k}" class="${k===mode?'on':''}">${l}</button>`).join('');
 $('#live').innerHTML=`<span class="whoami"><span><b>● </b>${esc(nm(myId))} · ${ROLE==='admin'?(isSuper()?'Super admin':'Admin'):ROLE==='coach'?'Coach':'Parent'}</span><button data-a="chgPw">Change password</button><button data-a="logout">Log out</button></span>`;
 const t=mode==='coach'?CT:mode==='admin'?AOK:AT;
@@ -1027,7 +1028,7 @@ function confirmBox(msg,act,id){$('#dlgBody').innerHTML=`<h2>${msg}</h2><div cla
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-t],[data-a],[data-m],[data-sc],[data-g],#gear');if(!b)return;
 if(b.dataset.g){const g=CG.find(x=>x.k===b.dataset.g);if(FMraf)fmStop(false);tab=lastSub[g.k]||g.t[0][0];q='';return render()}
 if(b.id==='gear')return settings();
-if(b.dataset.m){mode=b.dataset.m;tab=mode==='coach'?'hub':mode==='admin'?'over':'aprof';q='';lvF='All';return render()}
+if(b.dataset.m){mode=b.dataset.m;tab=mode==='coach'?'hub':mode==='admin'?'ahub':'aprof';q='';lvF='All';return render()}
 if(b.dataset.t){if(FMraf)fmStop(false);tab=b.dataset.t;if(mode==='coach')lastSub[grpOf(tab).k]=tab;q='';return render()}
 if(b.dataset.sc){scope=b.dataset.sc;lvF='All';return render()}
 const id=b.dataset.id,v=s=>($(s)?.value||'').trim();let keep=false;
@@ -1176,6 +1177,29 @@ else return;render()});
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
 
+/* ── Admin Hub: every notification and to-do in one place ── */
+V.ahub=()=>{const ok=k=>admTabs().some(x=>x[0]===k);const t=[];
+const fu=(S.removals||[]).filter(x=>x.status==='pending').length+(S.incidents||[]).filter(x=>x.status==='submitted').length;
+const cov=S.shifts.filter(x=>x.status==='open'&&x.date>=TODAY);
+const tks=S.atasks.filter(x=>!x.done&&(!(x.who||[]).length||(x.who||[]).includes(ME()))).sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:b.at-a.at);
+const drafts=S.scores.filter(x=>!x.rel).length;
+const hrOut=S.hrforms.filter(f=>f.active!==false).reduce((n,f)=>{const who=f.to==='list'?(f.toList||[]):coachList();return n+who.filter(u=>!hrSub(f,u)).length},0);
+const docs7=S.hrsubs.filter(x=>x.at>Date.now()-7*864e5);
+const tile=(k,n,l,ic,warn)=>ok(k)?`<button class="card atile ${warn&&n?'hot':''}" data-t="${k}">${I(ic)}<b>${n}</b><span>${l}</span></button>`:'';
+const tiles=[tile('follow',fu,'Follow-ups to review','alert',1),tile('tasks',tks.length,'Tasks to do','check',0),tile('asess',cov.length,'Open cover requests','swap',1),tile('ahr',hrOut,'Forms not returned','clip',0),tile('ascores',drafts,'Scoresheet drafts','award',0)].filter(Boolean);
+const att=[];
+if(ok('follow')&&fu)att.push(`<div class="hrrow"><span>${I('alert')} <b>${fu} follow-up${fu>1?'s':''}</b> waiting — reports, roster removals or injury reports to approve</span><button class="btn sm" data-t="follow">Review</button></div>`);
+cov.filter(x=>x.date<=addD(TODAY,2)).forEach(x=>att.push(`<div class="hrrow"><span>${I('swap')} <b>${esc(x.group)}</b> ${x.date===TODAY?'<b style="color:var(--bad)">today</b>':nice(x.date)}${x.time?' · '+esc(x.time):''} — still needs cover (${esc(nm(x.coach))}${x.note?' · '+esc(x.note):''})</span>${ok('asess')?`<button class="btn ghost sm" data-a="ahGoSess" data-v="${x.date}">Open</button>`:''}</div>`));
+if(ok('ahr'))docs7.slice(0,5).forEach(x=>{const f=S.hrforms.find(z=>z.id===x.form);att.push(`<div class="hrrow"><span>${I('clip')} <b>${esc(nm(x.u))}</b> ${x.file?'uploaded':'signed'} ${esc(f?f.title:x.title||'a document')} · ${nice(iso(x.at))}</span>${x.file?`<button class="btn ghost sm" data-a="hrFile" data-v="${esc(x.file)}">Open</button>`:`<button class="btn ghost sm" data-a="hrView" data-id="${x.id}">View</button>`}</div>`)});
+if(ok('ascores')&&drafts)att.push(`<div class="hrrow"><span>${I('award')} <b>${drafts} scoresheet draft${drafts>1?'s':''}</b> not released to coaches yet</span><button class="btn ghost sm" data-t="ascores">Open</button></div>`);
+return head('Admin Hub','Everything that needs you: notifications, to-dos and things waiting for a decision.')+
+(tiles.length?`<div class="atiles">${tiles.join('')}</div>`:'')+
+`<div class="ins2"><div>${alertsHub()}</div><div>
+${ok('tasks')?`<div class="sec" style="margin-top:4px;display:flex;align-items:center;gap:8px">${I('check')} To do${tks.length?` (${tks.length})`:''}<button class="linkb" data-a="tkNew" style="margin-left:auto;font-size:14px;text-transform:none;letter-spacing:0">+ New task</button></div>
+${tks.slice(0,8).map(t=>`<div class="card tk"><div class="tkh"><button class="tkc" data-a="tkDone" data-id="${t.id}" aria-label="Mark done"></button><div style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="foot" style="font-style:normal">${t.due?`Due ${nice(t.due)}${t.due<TODAY?' · <b style="color:var(--bad)">overdue</b>':t.due===TODAY?' · <b>today</b>':''}`:'No due date'}${(t.who||[]).length?' · for '+t.who.map(nm).map(esc).join(', '):''}</div>${(t.links||[]).length?`<div class="tkl" style="margin:6px 0 0">${t.links.map(l=>`<a href="${esc(tkLink(l))}" target="_blank" rel="noopener" class="chip p">🔗 ${esc(l.label||l.url)}</a>`).join('')}</div>`:''}</div></div></div>`).join('')||`<div class="card empty" style="padding:18px">${I('check')} No tasks to do.</div>`}${tks.length>8?`<button class="linkb" data-t="tasks">See all ${tks.length} tasks</button>`:''}`:''}
+${att.length?`<div class="sec" style="margin-top:14px">${I('alert')} Needs attention</div><div class="card">${att.join('')}</div>`:''}</div></div>`};
+XA.ahGoSess=b=>{asDay=b.dataset.v;tab='asess'};
+
 /* ── Admin tasks ── */
 let tkShow='open';
 const admIds=()=>PROFILES.filter(p=>p.role==='admin'&&p.active!==false).map(p=>p.id);
@@ -1212,8 +1236,8 @@ XA.doAccRemove=async(b,u)=>{$('#dlg').close();if(!sb)return true;const {error}=a
 const superIds=()=>(S.aperms||[]).filter(x=>x.super).map(x=>x.u);
 const isSuper=()=>ROLE==='admin'&&(!superIds().length||superIds().includes(ME()));
 const myPerm=u=>(S.aperms||[]).find(x=>x.u===u);
-function admTabs(){if(ROLE!=='admin')return [];if(isSuper())return ADT;const p=myPerm(ME());const ok=(p&&p.tabs)||[];return ADT.filter(([k])=>ok.includes(k))}
-const GRANTABLE=()=>ADT.filter(([k])=>k!=='access');
+function admTabs(){if(ROLE!=='admin')return [];if(isSuper())return ADT;const p=myPerm(ME());const ok=(p&&p.tabs)||[];return ok.length?ADT.filter(([k])=>k==='ahub'||ok.includes(k)):[]}
+const GRANTABLE=()=>ADT.filter(([k])=>k!=='access'&&k!=='ahub');
 V.access=()=>{if(!isSuper())return head('Admin Access','Only a super admin can change admin access.');
 const admins=PROFILES.filter(p=>p.role==='admin'&&p.active!==false).sort((a,b)=>nm(a.id).localeCompare(nm(b.id)));const boot=!superIds().length;
 return head('Admin Access','Super admins can see and manage everything. Admins only see the parts of the Admin section you tick for them.')+
@@ -2213,7 +2237,7 @@ XA.k8BriefMail=()=>{const s=k8();const body=$('#briefTxt').value;const href='mai
 /* ---------- admin → coach notices ---------- */
 Object.assign(P,{bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',award:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>'});
 Object.assign(P,{send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'});
-ADT.splice(2,0,['cnotice','Coach Notices','bell']);ADT.push(['ascores','Scoresheets','award']);ADT.push(['drive','Google Drive','folder']);ADT.splice(2,0,['tasks','Admin Tasks','check']);ADT.push(['access','Admin Access','gear']);{const i=ADT.findIndex(x=>x[0]==='season');ADT.splice(i+1,0,['events','Events','star'])}
+ADT.splice(2,0,['cnotice','Coach Notices','bell']);ADT.push(['ascores','Scoresheets','award']);ADT.push(['drive','Google Drive','folder']);ADT.unshift(['ahub','Admin Hub','star']);ADT.splice(3,0,['tasks','Admin Tasks','check']);ADT.push(['access','Admin Access','gear']);{const i=ADT.findIndex(x=>x[0]==='season');ADT.splice(i+1,0,['events','Events','star'])}
 Object.assign(P,{pin:'<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'});
 const alertFor=(x,u)=>x.to==='all'||(x.to==='list'&&(x.toList||[]).includes(u))||x.to==='coach:'+u||(String(x.to).startsWith('team:')&&teamCoaches(x.to.slice(5)).includes(u));
 const myAlerts=()=>S.alerts.filter(x=>(x.by!==ME()||x.kind==='award')&&alertFor(x,ME())).sort((a,b)=>(b.at||0)-(a.at||0));
