@@ -48,21 +48,24 @@ Deno.serve(async (req) => {
   if (!who?.user) return json({ error: "Please log in again." }, 401);
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: me } = await admin.from("profiles").select("role,active").eq("id", who.user.id).single();
-  if (!me || !me.active || !["admin", "coach"].includes(me.role)) return json({ error: "Only coaches can scan plans." }, 403);
+  if (!me || !me.active || !["admin", "coach"].includes(me.role)) return json({ error: "Only coaches and admins can scan." }, 403);
 
   let body: Record<string, any>;
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
-  const image = String(body.image || "");
-  const mime = String(body.mime || "image/jpeg");
-  if (!image || !OK_TYPES.includes(mime)) return json({ error: "Please choose a photo (JPG, PNG or HEIC) or a PDF." }, 400);
-  if (image.length > 14_000_000) return json({ error: "That file is too big — try a smaller photo." }, 413);
+  // one file (image + mime) or several pages (files: [{data, mime}])
+  const files: { data: string; mime: string }[] = Array.isArray(body.files) && body.files.length
+    ? body.files.slice(0, 6).map((f: any) => ({ data: String(f.data || ""), mime: String(f.mime || "image/jpeg") }))
+    : [{ data: String(body.image || ""), mime: String(body.mime || "image/jpeg") }];
+  if (files.some((f) => !f.data || !OK_TYPES.includes(f.mime))) return json({ error: "Please choose a photo (JPG, PNG or HEIC) or a PDF." }, 400);
+  if (files.reduce((t, f) => t + f.data.length, 0) > 18_000_000) return json({ error: "That file is too big — try a smaller photo." }, 413);
 
   const teams: string[] = (body.teams || []).slice(0, 80).map(String);
   const drills: string[] = (body.drills || []).slice(0, 400).map(String);
   const focuses: string[] = (body.focuses || []).slice(0, 40).map(String);
   const today = String(body.today || new Date().toISOString().slice(0, 10));
 
-  const prompt = `You are reading a photo of a HANDWRITTEN cheerleading / tumbling lesson plan written by a coach at Alpha Cheer NZ (New Zealand — dates are written day/month).
+  const isScore = body.kind === "score";
+  const planPrompt = `You are reading a photo of a HANDWRITTEN cheerleading / tumbling lesson plan written by a coach at Alpha Cheer NZ (New Zealand — dates are written day/month).
 Transcribe it into the JSON structure below. Read carefully; coaches use abbreviations (e.g. "w/u" = warm up, "cond" = conditioning, "BHS" = back handspring, "RO" = round-off, "x3" = three times).
 
 Today's date is ${today}. If a date has no year, choose the nearest sensible date to today.
@@ -84,8 +87,30 @@ Return ONLY JSON in exactly this shape:
  "rows":[{"activity":"","minutes":0,"description":"","drills":[],"stations":[{"name":"","drills":[]}],"every":0}],
  "notes":"","unclear":[]}`;
 
+  // ── Competition scoresheet (Cheerbrandz NZ / United Scoring System / other) ──
+  const cats: { group: string; label: string }[] = (body.categories || []).slice(0, 60).map((c: any) => ({ group: String(c.group || ""), label: String(c.label || "") }));
+  const scorePrompt = `You are reading an official CHEERLEADING COMPETITION SCORESHEET (it may be several pages — one per judging panel — or a results summary) for a team from Alpha Cheer NZ, New Zealand (dates are day/month).
+Scoring system: ${String(body.system || "unknown")}.
+Today's date is ${today}.
+Known team names at the club (use the exact spelling if the sheet clearly matches one, otherwise leave team empty): ${JSON.stringify(teams)}
+The app's categories for this scoring system (match each score on the sheet to one of these labels when it clearly is the same thing; otherwise use the sheet's own wording and the closest group): ${JSON.stringify(cats)}
+
+Rules:
+- Copy numbers exactly as printed/written. Do not calculate or invent scores. If several judges score the same category, use the final/averaged figure shown on the sheet for that category; if only individual judge scores are shown, average them and say so in "unclear".
+- "max" is the "out of" / maximum points for that category if printed (e.g. a range like 0–5 means max 5); otherwise 0.
+- Deductions: list each type (e.g. Athlete Fall, Building Bobble, Building Fall, Major Building Fall, Boundary Violation, Time Limit Violation, Legality Infraction) with how many and the total points taken off as a positive number.
+- "total" is the final score printed on the sheet (after deductions); 0 if not shown. "max_total" the maximum possible if printed, else 0.
+- place / of: placing and number of teams in the division if shown, else 0.
+- List anything you couldn't read confidently in "unclear".
+
+Return ONLY JSON in exactly this shape:
+{"competition":"","date":"YYYY-MM-DD or empty","team":"","division":"","round":"","place":0,"of":0,"total":0,"max_total":0,
+ "scores":[{"group":"","label":"","score":0,"max":0}],
+ "deductions":[{"label":"","count":0,"points":0}],"unclear":[]}`;
+  const prompt = isScore ? scorePrompt : planPrompt;
+
   const payload = {
-    contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: image } }] }],
+    contents: [{ role: "user", parts: [{ text: prompt }, ...files.map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))] }],
     generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
   };
 
@@ -105,7 +130,7 @@ Return ONLY JSON in exactly this shape:
     const text = (out?.candidates?.[0]?.content?.parts || []).filter((p: any) => p.text && !p.thought).map((p: any) => p.text).join("");
     try {
       const plan = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
-      return json({ plan, model });
+      return json({ plan, result: plan, model });
     } catch {
       return json({ error: "Gemini's answer couldn't be read — try a clearer, straight-on photo." }, 502);
     }
