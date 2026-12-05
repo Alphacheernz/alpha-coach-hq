@@ -1138,10 +1138,12 @@ else return;render()});
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
 
-XA.addSn26=async()=>{if(S.scores.some(x=>String(x.id).startsWith('sn26-')))return true;let d;try{d=await (await fetch('data/sn26.json',{cache:'no-store'})).json()}catch(e){toast('Couldn\'t load the results — check your connection');return true}
-d.forEach((r,i)=>{const x={id:'sn26-'+i,sys:'cb',comp:'',evt:'',date:r.round==='Day 2'?'2026-11-01':'2026-10-31',team:S.levels[0],division:'',round:'',place:'',of:'',total:'',max:'',cats:[],ded:[],file:'',fileName:'',url:'',comments:'',judges:'',shared:false,rel:false,by:ME(),at:Date.now()+i};
-r.unclear=[];scApplyPdf(x,r);x.comp='NZ Super Nationals – Auckland 2026';x.date=r.round==='Day 2'?'2026-11-01':'2026-10-31';delete x._scanned;delete x._warn;S.scores.push(x)});
-save();render();const miss=[...new Set(d.map(r=>r.team).filter(t=>!findTeam(t)))];toast(`${d.length} scoresheets added as drafts${miss.length?' — add '+miss.join(', ')+' to your teams in Settings':''}`);return true};
+let S26=null,S26L=false;
+const s26Dup=r=>S.scores.some(x=>x.id===r.id||(x.team===(findTeam(r.team)||r.team)&&normN(x.comp).includes(normN(r.comp).split(' ').slice(0,2).join(' '))&&(x.round||'')===(r.round||'')&&scNum(scTot(x))===scNum(r.total)));
+function s26Missing(){if(!S26){if(!S26L&&sb){S26L=true;fetch('data/season26.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{S26=d;soft()}).catch(()=>{})}return []}return S26.filter(r=>!s26Dup(r))}
+XA.addSn26=()=>{const add=s26Missing();add.forEach((r,i)=>{const x={id:r.id,sys:'cb',comp:'',evt:'',date:r.date,team:S.levels[0],division:'',round:'',place:'',of:'',total:'',max:'',cats:[],ded:[],file:'',fileName:'',url:'',comments:'',judges:'',shared:false,rel:false,by:ME(),at:Date.now()+i};
+const rr=JSON.parse(JSON.stringify(r));rr.unclear=[];scApplyPdf(x,rr);x.comp=r.comp;x.date=r.date;x.evt='';delete x._scanned;delete x._warn;S.scores.push(x)});
+save();render();const miss=[...new Set(add.map(r=>r.team).filter(t=>!findTeam(t)))];toast(`${add.length} scoresheets added as drafts${miss.length?' — add '+miss.join(', ')+' to your teams in Settings':''}`);return true};
 
 /* ── Teams page (coach view) ── */
 V.teams=()=>{const vt=viewTeams();
@@ -1209,10 +1211,10 @@ for(;i<C.length;i++){const l=C[i];let t;
   if(ded)ded.c+=' '+l;continue}
  if(l==='Comment:'){mode='c';if(!com[grp]){com[grp]=[];comOrder.push(grp)}continue}
  if(mode==='c'){com[grp].push(l);continue}
- if((t=scoreRe.exec(l))){if(label)r.scores.push({group:grp,label,score:+t[1],max:t[2]&&+t[2]>=+t[1]?+t[2]:0,drivers:drv.join(', ')});label=null;drv=[];continue}
+ if((t=scoreRe.exec(l))){if(label)r.scores.push({group:grp,label,score:+t[1],max:t[2]&&/^\d+\.\d\d$/.test(t[2])&&+t[2]>=+t[1]?+t[2]:0,drivers:drv.join(', ')});label=null;drv=[];continue}
  const dm=/^(.*?)\s*\(([+-]?\d+(?:\.\d+)?)\)$/.exec(l);if(dm&&label){if(+dm[2])drv.push(dm[1].trim()+' '+dm[2]);continue}
  label=l}
-r.system=/cheersport/i.test(sysName+' '+(r.division||''))?'CheerSport':'All Star';r.max_total=maxT||(r.scores.every(s=>s.max)?r.scores.reduce((a,s)=>a+s.max,0):0);
+r.system=/cheersport/i.test(sysName+' '+(r.division||''))?'CheerSport':'All Star';r.max_total=(r.scores.every(s=>s.max)?r.scores.reduce((a,s)=>a+s.max,0):0)||(r.scores.every(s=>s.max)?r.scores.reduce((a,s)=>a+s.max,0):0);
 const byV={};r.dedNotes.forEach(d=>{const k=d.v+(d.warn?' (warning)':'');byV[k]=byV[k]||{label:k,count:0,points:0};byV[k].count++;byV[k].points=Math.round((byV[k].points+d.p)*100)/100});
 r.deductions=Object.values(byV).filter(d=>d.points>0);if(!r.deductions.length&&r.safety)r.deductions=[{label:'Safety Deduction',count:1,points:r.safety}];
 const H=['Overall Comment','Performance / Energy','Group Uniformity','Tumbling','Stunts','Pyramid','Dance'];
@@ -1308,10 +1310,10 @@ ${list.map(x=>`<div class="card scc${o===x.id?' hl':''}">${scHead(x)}
 <details class="scdet" ${o===x.id?'open':''}><summary>Scores & deductions</summary>${scDetail(x,true)}</details>${x.judges?scJudges(x,false):''}
 <div class="bar" style="margin:10px 0 0"><button class="btn ghost sm" data-a="scCom" data-id="${x.id}">${I('note')} ${x.comments?'Edit':'Add'} comments</button><button class="btn ${x.shared?'ghost':''} sm" data-a="scShare" data-id="${x.id}">${x.shared?'Stop sharing':I('send')+' Share with parents'}</button></div></div>`).join('')||`<div class="card empty">No scoresheets yet. When admin releases a competition result for your team, it shows up here.</div>`}`};
 V.ascores=()=>{if(S.scores.some(x=>/hitzero/i.test(x.url||''))){S.scores.forEach(x=>{if(/hitzero/i.test(x.url||''))x.url=''});setTimeout(save,0)}const all=S.scores.slice().sort(scSort);const f=lvF==='All'?all:all.filter(x=>x.team===lvF);const dr=all.filter(x=>!x.rel).length;
-const sn26=!S.scores.some(x=>String(x.id).startsWith('sn26-'));
+const sn26=s26Missing();
 return head('Competition Scoresheets','Enter or scan each competition result, then release it to that team’s coaches. They add comments and share it with parents. Cheerbrandz NZ now, United Scoring System from 2027.')+
 `<div class="bar"><select id="lvF">${opts(S.levels,lvF,true)}</select><button class="btn" data-a="scNew">${I('plus')} Add scoresheet</button><button class="btn ghost" data-a="scScanNew">${I('cam')} Scan a scoresheet</button>${dr?`<span class="chip">${dr} draft${dr>1?'s':''} not released</span>`:''}</div>
-${sn26?`<div class="card" style="background:var(--pinkbg)"><b style="font-size:17px">${I('award')} Super Nationals – Auckland 2026 results are ready</b><p style="margin:6px 0 10px">11 scoresheets from HitZero (all 9 teams, both days), with every score, deduction and the judges' comments. They're added as drafts for you to check, then release to coaches.</p><button class="btn" data-a="addSn26">${I('plus')} Add the 11 scoresheets</button></div>`:''}
+${sn26.length?`<div class="card" style="background:var(--pinkbg)"><b style="font-size:17px">${I('award')} Your 2026 competition results are ready</b><p style="margin:6px 0 10px">${sn26.length} scoresheets — ${[...new Set(sn26.map(r=>r.comp))].join(', ')} — with every score, deduction and the judges' comments. They're added as drafts for you to check, then release to coaches.</p><button class="btn" data-a="addSn26">${I('plus')} Add ${sn26.length} scoresheets</button></div>`:''}
 ${f.map(x=>`<div class="card scc">${scHead(x)}
 <p style="margin:8px 0 0">${scStat(x)}${scTrend(x)}</p>
 <details class="scdet"><summary>Scores & deductions</summary>${scDetail(x,true)}</details>${x.judges?scJudges(x,false):''}
