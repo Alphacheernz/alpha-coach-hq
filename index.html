@@ -408,6 +408,7 @@ h2.ok svg{color:var(--good,#2e7d4f)}h2.chg svg{color:var(--pink)}.insr{padding:1
 .atile.hot b{color:var(--bad)}.card>.hrrow:first-child{border-top:0}
 .tkw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.tkw .chip svg{width:13px;height:13px;vertical-align:-2px}
 .hred{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.incf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.incf svg{width:15px;height:15px;vertical-align:-2px}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -612,7 +613,7 @@ ${teams.map(t=>{const done=t.as.filter(a=>marked(day,a.id,t.l)).length;return `<
 V.notices=()=>{const vt=viewTeams();const inV=x=>cls(S.athletes.find(a=>a.id===x.athlete)).some(c=>vt.includes(c));const up=S.absences.filter(x=>inV(x)&&(x.to||x.from)>=TODAY).sort((a,b)=>a.from<b.from?-1:1);const past=S.absences.filter(x=>inV(x)&&(x.to||x.from)<TODAY).sort((a,b)=>a.from<b.from?1:-1).slice(0,30);
 const open=S.injuries.filter(x=>inV(x)&&x.open).sort((a,b)=>b.at-a.at),closed=S.injuries.filter(x=>inV(x)&&!x.open).sort((a,b)=>b.at-a.at).slice(0,30);
 const inj=x=>`<div class="rc"><div class="ch"><div><b style="font-size:18px">${esc(aName(x.athlete))}</b> <span style="color:var(--mute)">(${esc(aCls(x.athlete))})</span><br><span class="flag inj">${I('band')} ${esc(x.part)} — ${esc(x.train)}</span><p style="margin:8px 0 2px">${esc(x.what)}</p><span class="foot" style="font-style:normal">Injured ${nice(x.date)} · Seen by doctor/physio: ${esc(x.seen||'–')} · Reported ${new Date(x.at).toLocaleDateString()}</span>${x.reply?`<p class="kpi" style="margin-top:8px"><b>Coach note:</b> ${esc(x.reply)}</p>`:''}</div>
-${x.open?`<button class="btn ghost" data-a="resInj" data-id="${x.id}">Mark recovered</button>`:''}</div></div>`;
+<div class="bar" style="margin:0;flex-direction:column;align-items:stretch">${x.open?`<button class="btn ghost sm" data-a="resInj" data-id="${x.id}">${I('check')} Close / recovered</button>`:`<span class="chip ok">${I('check')} Closed${x.closedBy?' by '+esc(nm(x.closedBy)):''}</span><button class="linkb" data-a="injReopen" data-id="${x.id}">Reopen</button>`}<button class="btn ghost sm" data-a="injDel" data-id="${x.id}">${I('trash')} Delete</button></div></div></div>`;
 const ab=x=>`<div class="rc"><b>${esc(aName(x.athlete))}</b> <span style="color:var(--mute)">(${esc(aCls(x.athlete))})</span><br><span class="flag abs">${I('away')} ${nice(x.from)}${x.to&&x.to!==x.from?' – '+nice(x.to):''} · ${esc(x.reason)}</span>${x.note?`<p style="margin:6px 0 0">${esc(x.note)}</p>`:''}</div>`;
 const incs=(S.incidents||[]).filter(x=>inV(x)&&(x.by===ME()||x.status!=='draft')).sort((a,b)=>(b.date+b.time)<(a.date+a.time)?-1:1);
 return head('Athlete Notices','Coach injury reports, plus injuries and absences sent in from the Athlete view.')+`<div class="bar">${scopeBar()}<button class="btn" data-a="newInc">${I('band')} New injury report</button></div>`+
@@ -818,7 +819,7 @@ ${x.parentNote?`<tr><th>Message from the club</th><td style="white-space:pre-lin
 ${!par&&x.adminNote?`<p class="kpi" style="margin-top:10px"><b>Admin:</b> ${esc(x.adminNote)}</p>`:''}${!par&&x.status==='approved'?`<p class="foot" style="font-style:normal">Approved by ${esc(nm(x.approvedBy))} · ${new Date(x.approvedAt).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</p>`:''}</div>
 ${mode==='admin'&&x.status==='submitted'?`<div class="bar" style="margin:0;align-self:center;flex-direction:column;align-items:stretch"><button class="btn" data-a="incApprove" data-id="${x.id}">${I('check')} Approve &amp; share with parents</button><button class="btn ghost" data-a="incEdit" data-id="${x.id}">Edit wording</button><button class="btn ghost" data-a="incReturn" data-id="${x.id}">Return to coach</button></div>`:''}
 ${mode==='coach'&&(x.status==='draft'||x.status==='returned')&&x.by===ME()?`<div class="bar" style="margin:0;align-self:center"><button class="btn" data-a="incEdit" data-id="${x.id}">${I('edit')} Edit &amp; send</button></div>`:''}
-${par?`<div class="bar" style="margin:0;align-self:flex-start"><button class="btn ghost" data-a="incPrint" data-id="${x.id}">${I('print')} Print</button></div>`:''}</div></div>`}
+${par?`<div class="bar" style="margin:0;align-self:flex-start"><button class="btn ghost" data-a="incPrint" data-id="${x.id}">${I('print')} Print</button></div>`:''}</div>${par?(x.closed?`<p class="foot" style="font-style:normal;margin:8px 0 0">${I('check')} Closed — recovered</p>`:''):`<div class="incf">${x.closed?`<span class="chip ok">${I('check')} Closed by ${esc(nm(x.closedBy))} · ${nice(iso(x.closedAt))}</span><button class="linkb" data-a="incClose" data-id="${x.id}">Reopen</button>`:`<button class="btn ghost sm" data-a="incClose" data-id="${x.id}">${I('check')} Close report</button>`}<button class="btn ghost sm" data-a="incDel" data-id="${x.id}">${I('trash')} Delete</button></div>`}</div>`}
 function incForm(x,aid){const nowT=new Date().toTimeString().slice(0,5);x=x||{id:'',athlete:aid||'',cls:'',date:TODAY,time:nowT,part:'',what:'',witness:'',actions:'',emergency:'No',emergencyDetail:''};
 const mt=myTeams().length?myTeams():S.levels;const pool=S.athletes.filter(a=>cls(a).some(c=>mt.includes(c))||a.id===x.athlete).sort((a,b)=>a.name.localeCompare(b.name));const adm=mode==='admin';
 $('#dlgBody').innerHTML=`<h2>${x.id?'Edit':'New'} injury report</h2><p class="sub">${adm?'Edit the wording before it goes to parents.':'Fill this in as soon as you can after the injury. It goes to admin to approve before parents see it.'}</p><form class="form" id="incF">
@@ -1101,7 +1102,7 @@ rmKD(){const se=S.seasons.find(x=>x.id===id);se.dates=se.dates.filter(x=>x.id!==
 addRot(){b.closest('.rots').querySelector('.rl').insertAdjacentHTML('beforeend',rotRow({n:'',drills:[]}));keep=true},
 rmRot(){b.closest('.rot').remove();keep=true},
 prepWS(){prepForm();keep=true},
-resInj(){const x=S.injuries.find(i=>i.id===id);if(x){x.open=false;x.closed=TODAY}toast('Marked recovered')},
+resInj(){const x=S.injuries.find(i=>i.id===id);if(x){x.open=false;x.closed=TODAY;x.closedBy=ME()}toast('Closed — marked recovered')},
 subInj(){const a=me();if(!a){keep=true;return}if(!v('#iPart')||!v('#iWhat')){toast('Tell us where it hurts and what happened');keep=true;return}S.injuries.push({id:uid(),athlete:a.id,date:v('#iDate')||TODAY,part:v('#iPart'),what:v('#iWhat'),train:v('#iTrain'),seen:v('#iSeen'),open:true,at:Date.now()});toast('Injury report sent to your coaches')},
 subAbs(){const a=me();if(!a){keep=true;return}const f=v('#bFrom');if(!f){toast('Pick the date you’ll be away');keep=true;return}let t=v('#bTo');if(t&&t<f)t=f;S.absences.push({id:uid(),athlete:a.id,from:f,to:t&&t!==f?t:'',reason:v('#bWhy'),note:v('#bNote'),at:Date.now()});toast('Your coaches have been told')},
 delAbs(){S.absences=S.absences.filter(x=>x.id!==id);toast('Absence notice cancelled')},
@@ -1178,6 +1179,14 @@ else return;render()});
 
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
+
+/* close / delete injury reports (coaches and admin) */
+XA.incClose=(b,id)=>{const x=(S.incidents||[]).find(z=>z.id===id);if(!x)return true;if(x.closed){x.closed=false;x.closedBy='';x.closedAt=0;toast('Reopened')}else{x.closed=true;x.closedBy=ME();x.closedAt=Date.now();toast('Report closed')}save()};
+XA.incDel=(b,id)=>{const x=(S.incidents||[]).find(z=>z.id===id);confirmBox(`Delete this injury report${x?' for '+esc(aName(x.athlete)):''}? It’s removed for coaches${x&&x.status==='approved'?' and parents':''} and can’t be undone.`,'doIncDel',id);return true};
+XA.doIncDel=(b,id)=>{$('#dlg').close();S.incidents=(S.incidents||[]).filter(z=>z.id!==id);save();toast('Injury report deleted')};
+XA.injReopen=(b,id)=>{const x=S.injuries.find(z=>z.id===id);if(x){x.open=true;x.closedBy='';save();toast('Reopened')}};
+XA.injDel=(b,id)=>{const x=S.injuries.find(z=>z.id===id);confirmBox(`Delete the injury ${x?esc(aName(x.athlete))+' reported':'report'}? This can’t be undone.`,'doInjDel',id);return true};
+XA.doInjDel=(b,id)=>{$('#dlg').close();S.injuries=S.injuries.filter(z=>z.id!==id);save();toast('Injury deleted')};
 
 /* ── Admin editing of Staff Hours ── */
 let hrOpen=null;

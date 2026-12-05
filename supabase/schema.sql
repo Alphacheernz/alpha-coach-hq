@@ -133,8 +133,9 @@ begin
     if new.data->>'status' = 'approved' then
       raise exception 'Only an admin can approve injury reports';
     end if;
-    if tg_op = 'UPDATE' and old.data->>'status' = 'approved' then
-      raise exception 'Approved injury reports can only be changed by an admin';
+    if tg_op = 'UPDATE' and old.data->>'status' = 'approved'
+       and (old.data - 'closed' - 'closedBy' - 'closedAt') is distinct from (new.data - 'closed' - 'closedBy' - 'closedAt') then
+      raise exception 'Approved injury reports can only be changed by an admin (coaches can close them)';
     end if;
   end if;
   new.updated_at := now();
@@ -150,9 +151,7 @@ create trigger docs_guard before insert or update on public.docs
 create or replace function public.guard_incident_delete() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if old.collection = 'incidents' and old.data->>'status' = 'approved' and not public.is_admin() then
-    raise exception 'Only an admin can delete an approved injury report';
-  end if;
+  -- coaches and admin may delete any injury report (parents can't delete docs at all)
   return old;
 end $$;
 
