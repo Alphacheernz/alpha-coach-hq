@@ -373,6 +373,12 @@ h2.ok svg{color:var(--good,#2e7d4f)}h2.chg svg{color:var(--pink)}.insr{padding:1
 .ich{width:100%;height:auto;display:block}.ich .grid{stroke:var(--line);stroke-width:1}.ich .ax{fill:var(--mute);font:15px Inter,system-ui}.ich .ln{fill:none;stroke:var(--pink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.ich .pt circle{fill:var(--pink);stroke:var(--card);stroke-width:2}.ich .pt .hit{fill:transparent;stroke:none;cursor:pointer}.ich .pt:hover circle:first-child{r:7}.ich .vl{fill:var(--ink);font:700 15px Inter,system-ui}
 .hwrap{overflow-x:auto}.heat{border-collapse:separate;border-spacing:3px;font-size:13px;min-width:100%}.heat th{font-weight:600;text-align:center;padding:4px;color:var(--ink);white-space:nowrap}.heat th span{font-weight:400;color:var(--mute)}.heat tbody th{text-align:left;padding-right:10px}.hx{text-align:center;border-radius:6px;padding:8px 4px;position:relative;min-width:54px}.hx::before{content:'';position:absolute;inset:0;border-radius:6px;background:var(--pink);opacity:var(--a)}.hx span{position:relative;font-weight:700}.hx.na{color:var(--mute)}
 .dbars{display:grid;gap:8px}.dbr{display:flex;align-items:center;gap:10px;padding:4px 0}.dbl{width:150px;font-size:14px;flex:none}.dbt{flex:1;height:10px;background:var(--soft);border-radius:6px;overflow:hidden}.dbt i{display:block;height:100%;background:var(--bad,#c0392b);border-radius:6px}
+.ahero{background:var(--grad,var(--pinkbg));border-radius:18px;padding:22px 22px 18px;margin:0 0 16px}.ahi{font:800 30px Inter,system-ui;margin:0 0 10px;color:#111}.ahero .chip{background:rgba(255,255,255,.7);color:#111}
+.anext{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px}.anc{margin:0!important;display:flex;flex-direction:column;gap:4px}.anc b{font:800 20px Inter,system-ui}.anc em{font-style:normal;color:var(--mute)}.lbl2{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:flex;gap:6px;align-items:center}.lbl2 svg{width:15px;height:15px}
+.atiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 18px}@media(max-width:700px){.atiles{grid-template-columns:1fr 1fr}}.atile{margin:0!important;display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;text-align:left;font:inherit;color:inherit;padding:14px 16px!important}.atile svg{width:20px;height:20px;color:var(--pink)}.atile b{font:800 26px Inter,system-ui}.atile span{font-size:13px;color:var(--mute)}
+.awarn{background:var(--pinkbg);display:flex;gap:8px;align-items:center}.awarn svg{flex:none}
+.seasons{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.stab2{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font:600 15px Inter,system-ui;cursor:pointer}.stab2.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.ares{display:grid;gap:8px}.are{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.are .scpl{font-size:18px}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -561,7 +567,7 @@ $('#dlgBody').innerHTML=`<h2>${a.id?'Edit':'Add'} athlete</h2><form class="form"
 <div><b>Positions</b><div class="checks">${S.positions.map(e=>`<label><input type="checkbox" name="e" value="${esc(e)}" ${(a.pos||[]).includes(e)?'checked':''}>${esc(e)}</label>`).join('')}</div></div>
 <div><b>Contact &amp; medical</b> <span class="foot">(coaches and admins only)</span></div><label>Parent / guardian<input name="guardian" value="${esc(a.guardian||'')}"></label><label>Phone<input name="phone" type="tel" value="${esc(a.phone||'')}"></label><label>Email<input name="email" type="email" value="${esc(a.email||'')}"></label><label>Emergency contact<input name="emerg" value="${esc(a.emerg||'')}" placeholder="Name and relationship"></label><label>Emergency phone<input name="emergPh" type="tel" value="${esc(a.emergPh||'')}"></label><label>Date of birth<input name="dob" type="date" value="${esc(a.dob||'')}"></label><label>Medical notes / allergies<textarea name="medical">${esc(a.medical||'')}</textarea></label>
 <div class="bar"><button class="btn">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;
-$('#af').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const o=S.athletes.find(x=>x.id===a.id);const cl=f.getAll('cl');if(!cl.length)return toast('Tick at least one class');const n={name:f.get('name').trim(),classes:cl,level:cl[0],days:f.getAll('d').map(Number),pos:f.getAll('e')};['guardian','phone','email','emerg','emergPh','dob','medical'].forEach(k=>n[k]=(f.get(k)||'').trim());
+$('#af').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const o=S.athletes.find(x=>x.id===a.id);const cl=f.getAll('cl');if(!cl.length)return toast('Tick at least one class');const n={...(o&&JSON.stringify(cls(o))!==JSON.stringify(cl)?{hist:snapHist(o)}:{}),name:f.get('name').trim(),classes:cl,level:cl[0],days:f.getAll('d').map(Number),pos:f.getAll('e')};['guardian','phone','email','emerg','emergPh','dob','medical'].forEach(k=>n[k]=(f.get(k)||'').trim());
 o?Object.assign(o,n):S.athletes.push({id:uid(),progress:{},...n});$('#dlg').close();render();toast('Athlete saved')};$('#dlg').showModal()}
 
 V.attendance=()=>{const d=dow(day);const lab=k=>({P:'Present',A:'Absent',T:'Tardy',L:'Left Early'}[k]);
@@ -1409,6 +1415,47 @@ const trends=cl.map(t=>({t,ys:xs.filter(x=>x.team===t).slice().sort((a,b)=>a.dat
 return `${trends.map(z=>`<div class="card"><h2>${I('chart')} ${esc(z.t)} · score trend</h2>${lineChart(z.ys.map(x=>{const p=pctS(scTot(x),scMaxT(x));return {v:p,x:scLabel(x),x2:new Date(x.date+'T12:00').toLocaleDateString(undefined,{month:'short'}),lab:fmtSc(scTot(x))+(x.place?' · '+ord(x.place):''),tip:`${x.comp}${x.round?' '+x.round:''}: ${fmtSc(scTot(x))}${scMaxT(x)?' / '+fmtSc(scMaxT(x)):''}${p!=null?' ('+p+'%)':''}${x.place?' · '+ord(x.place)+(x.of?' of '+x.of:''):''}`}}))}<p class="foot" style="font-style:normal;margin:6px 0 0">Each point is a competition — final score as a % of the maximum, labelled with the score and placing.</p></div>`).join('')}<div class="card"><h2>${I('award')} Competition scoresheets</h2>${xs.map((x,i)=>`<details class="scdet par" ${i===0?'open':''}><summary>${scHead(x)}</summary>${scDetail(x,false)}</details>`).join('')}</div>`}
 {const _ap2=V.aprof;V.aprof=()=>{const h=_ap2();const a=me();if(!a)return h;return h+athScores(a)}}
 
+/* ── Athlete / parent home, separated by season ── */
+const seasonYearNow=()=>{const cy=+TODAY.slice(0,4);const s=(S.seasons||[]).find(x=>x.year===cy);const st=s&&(s.terms||[]).map(t=>t.start).filter(Boolean).sort()[0];return st&&TODAY<st&&(S.seasons||[]).some(x=>x.year===cy-1)?cy-1:cy};
+const snapHist=o=>{const y=String(seasonYearNow());const h={...(o.hist||{})};if(!h[y])h[y]=cls(o);return h};
+const athTeamsIn=(a,y)=>{const h=(a.hist||{})[String(y)];return h&&h.length?h:(+y>=seasonYearNow()?cls(a):[])};
+const athAllTeams=a=>[...new Set([...cls(a),...Object.values(a.hist||{}).flat()])];
+const athSeasons=a=>{const ys=new Set([seasonYearNow()]);(S.seasons||[]).forEach(s=>{if(s.year>=seasonYearNow()&&(s.terms||[]).length)ys.add(s.year)});Object.keys(a.hist||{}).forEach(y=>ys.add(+y));
+ const tm=athAllTeams(a);S.scores.filter(x=>x.shared&&x.rel&&tm.includes(x.team)).forEach(x=>ys.add(+x.date.slice(0,4)));S.awards.filter(w=>w.athlete===a.id).forEach(w=>ys.add(new Date(w.at).getFullYear()));return [...ys].sort((x,y)=>y-x)};
+let aSeason=null;
+function nextTraining(a){for(let i=0;i<14;i++){const d=addD(TODAY,i);const hits=cls(a).filter(l=>schedIn(a,l,d));if(hits.length){const l=hits.sort((x,y)=>(toMin((clsTime(x,d)||'').split(/[–-]/)[0])||0)-(toMin((clsTime(y,d)||'').split(/[–-]/)[0])||0))[0];return {d,l,t:clsTime(l,d),i}}}return null}
+const daysTo=d=>Math.round((new Date(d+'T12:00')-new Date(TODAY+'T12:00'))/864e5);
+V.aprof=()=>{const a=me();if(!a)return head('My Profile','Choose your name to see your classes, skills, competitions and reports from your coaches.')+pick();
+const yrs=athSeasons(a);if(!aSeason||!yrs.includes(aSeason))aSeason=yrs.includes(seasonYearNow())?seasonYearNow():yrs[0];const y=aSeason;const cur=y===seasonYearNow();const fut=y>seasonYearNow();
+const teams=athTeamsIn(a,y);const nt=nextTraining(a);
+const comps=S.evts.filter(e=>(e.teams||[]).some(t=>cls(a).includes(t))&&(e.to||e.date)>=TODAY&&e.type==='Competition').sort((p,q)=>p.date<q.date?-1:1);const nc=comps[0];
+const hw=S.homework.filter(h=>cls(a).some(c=>(h.levels||[]).includes(c))&&!hwDone(h).includes(a.id)&&(!h.due||h.due>=TODAY));
+const prog=Object.entries(a.progress||{}).filter(([,v])=>+v>=100).length;
+const ab=S.absences.filter(x=>x.athlete===a.id&&(x.to||x.from)>=TODAY);
+const inj=(S.injuries||[]).filter(x=>x.athlete===a.id&&x.open);
+const inc=(S.incidents||[]).filter(x=>x.athlete===a.id&&x.status==='approved').sort((x,z)=>(z.date+z.time)<(x.date+x.time)?-1:1);
+const yIn=d=>String(d||'').startsWith(String(y));
+const sxs=S.scores.filter(x=>x.shared&&x.rel&&teams.includes(x.team)&&yIn(x.date)).sort((p,q)=>p.date<q.date?1:-1);
+const evs=S.evts.filter(e=>yIn(e.date)&&(e.teams||[]).some(t=>teams.includes(t))&&(!cur||(e.to||e.date)>=TODAY)).sort((p,q)=>p.date<q.date?-1:1);
+const aw=S.awards.filter(w=>w.athlete===a.id&&new Date(w.at).getFullYear()===y).sort((p,q)=>q.at-p.at);
+const trends=teams.map(t=>({t,ys:sxs.filter(x=>x.team===t).slice().sort((p,q)=>p.date<q.date?-1:p.date>q.date?1:(p.round||'')<(q.round||'')?-1:1)})).filter(z=>z.ys.length>=2);
+const tile=(n,l,t,ic)=>`<button class="card atile" ${t?`data-t="${t}"`:''}>${I(ic)}<b>${n}</b><span>${l}</span></button>`;
+return `<div class="ahero"><div><p class="ahi">Hi ${esc(a.name.split(/[ (]/)[0])}!</p><div class="chips">${cls(a).map(l=>`<span class="chip p">${esc(l)}</span>`).join('')}${(a.pos||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}</div></div></div>`+pick()+
+`<div class="anext">${nt?`<div class="card anc"><span class="lbl2">${I('cal')} Next training</span><b>${nt.i===0?'Today':nt.i===1?'Tomorrow':new Date(nt.d+'T12:00').toLocaleDateString(undefined,{weekday:'long'})}${nt.t?' · '+esc(nt.t):''}</b><em>${esc(nt.l)}${nt.i>1?' · '+nice(nt.d):''}</em></div>`:''}
+${nc?`<div class="card anc"><span class="lbl2">${I('award')} Next competition</span><b>${esc(nc.title)}</b><em>${nice(nc.date)} · ${daysTo(nc.date)===0?'today!':daysTo(nc.date)===1?'tomorrow!':daysTo(nc.date)+' days to go'}${nc.blackout&&nc.blackout>=TODAY?' · blackout from '+nice(nc.blackout):''}</em></div>`:''}</div>
+${inj.length?`<div class="card awarn">${I('band')} <b>Injury reported:</b> ${inj.map(x=>esc(x.part)+' ('+esc(x.train||'')+')').join(', ')} — your coaches know.</div>`:''}
+<div class="atiles">${tile(hw.length,'Homework to do','aassign','book')}${tile(prog,'Skills at Competent','aprog','chart')}${tile(S.awards.filter(w=>w.athlete===a.id).length,'Certificates','aprog','award')}${tile(ab.length,'Upcoming absences','aabs','away')}</div>
+<div class="seasons"><span class="lbl2">Season</span>${yrs.map(s=>`<button class="stab2 ${s===y?'on':''}" data-a="aSeason" data-v="${s}">${s}${s===seasonYearNow()?' · current':''}</button>`).join('')}</div>
+<div class="card"><h2>${I('users')} ${y} teams</h2>${teams.length?teams.map(l=>`<div class="mini" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(l)}</b><span class="foot" style="font-style:normal">${cur||fut?cDays(l).map(d=>DAYS[d]+(cInfo(l).times&&cInfo(l).times[d]?' '+esc(cInfo(l).times[d]):'')).join(' · '):''}</span></div>`).join(''):`<p class="foot" style="font-style:normal">${fut?'Teams for '+y+' will show here once placements are confirmed.':'No teams recorded for '+y+'.'}</p>`}</div>
+${evs.length?`<div class="card"><h2>${I('star')} ${cur?'Coming up':y+' competitions & key dates'}</h2>${evs.slice(0,12).map(e=>`<div class="hrow"><span><b>${esc(e.title)}</b> <span class="chip ${e.type==='Competition'?'p':''}" style="font-size:11.5px">${esc(e.type)}</span><br><span class="foot" style="font-style:normal">${new Date(e.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}${e.to?' – '+nice(e.to):''}${evTime(e)?' · '+evTime(e):''}${e.loc?' · '+esc(e.loc):''}${e.blackout?' · blackout from '+nice(e.blackout):''}</span></span>${e.date>=TODAY?`<span class="chip">${daysTo(e.date)} days</span>`:''}</div>`).join('')}</div>`:''}
+
+${trends.map(z=>`<div class="card"><h2>${I('chart')} ${esc(z.t)} · ${y} score trend</h2>${lineChart(z.ys.map(x=>{const p=pctS(scTot(x),scMaxT(x));return {v:p,x:scLabel(x),x2:new Date(x.date+'T12:00').toLocaleDateString(undefined,{month:'short'}),lab:fmtSc(scTot(x))+(x.place?' · '+ord(x.place):''),tip:`${x.comp}${x.round?' '+x.round:''}: ${fmtSc(scTot(x))}${scMaxT(x)?' / '+fmtSc(scMaxT(x)):''}${x.place?' · '+ord(x.place)+(x.of?' of '+x.of:''):''}`}}))}</div>`).join('')}
+${sxs.length?`<div class="card"><h2>${I('award')} ${y} results</h2><p class="foot" style="font-style:normal;margin:-4px 0 8px">Tap a competition for the scores, judges' comments and your coaches' notes.</p>${sxs.map(x=>`<details class="scdet par"><summary>${scHead(x)}</summary>${scDetail(x,false)}</details>`).join('')}</div>`:(cur||fut?'':`<div class="card empty">No competition results shared for ${y}.</div>`)}
+${aw.length?`<div class="card"><h2>${I('award')} ${y} certificates</h2>${awardsList(aw,false)}</div>`:''}
+${cur&&ab.length?`<div class="card"><h2>${I('away')} Upcoming absences</h2>${ab.map(x=>`<div class="mini">${nice(x.from)}${x.to?' – '+nice(x.to):''} · ${esc(x.reason)}</div>`).join('')}</div>`:''}
+${inc.filter(x=>yIn(x.date)).length?`<div class="card"><h2>${I('band')} Injury reports from coaches</h2>${inc.filter(x=>yIn(x.date)).map(x=>incCard(x,'parent')).join('')}</div>`:''}`};
+XA.aSeason=b=>{aSeason=+b.dataset.v};
+
 /* ── Google Drive video storage (drive-media Edge Function) ── */
 const DRIVE={on:false,checked:false,configured:false,since:''};
 const vidMax=()=>DRIVE.on?2*1024**3:50*1024*1024;const vidMaxL=()=>DRIVE.on?'2 GB':'50 MB';
@@ -1939,7 +1986,7 @@ function awardsList(ws,showWho){return ws.map(w=>{const a=S.athletes.find(x=>x.i
 {const _pr=V.progress;V.progress=()=>{const h=_pr();const vt=viewTeams();const ws=S.awards.filter(w=>{const a=S.athletes.find(x=>x.id===w.athlete);return a&&cls(a).some(c=>vt.includes(c))}).sort((a,b)=>b.at-a.at).slice(0,12);
 const box=`<div class="card"><h2>${I('award')} Certificates</h2><p class="sub" style="margin-bottom:6px">When an athlete is marked <b>Competent</b> in every skill of a level, a certificate is created automatically and admin gets a “Ready to move up” follow-up.</p>${awardsList(ws,true)||'<p class="foot">None yet.</p>'}</div>`;
 const i=h.indexOf('<div class="bar">');return i<0?h+box:h.slice(0,i)+box+h.slice(i)}}
-{const _ap=V.aprof;V.aprof=()=>{const h=_ap();const a=me();if(!a)return h;const evh=athEvents(a);const ws=S.awards.filter(w=>w.athlete===a.id).sort((x,y)=>y.at-x.at);return h+evh+(ws.length?`<div class="card"><h2>${I('award')} Certificates</h2>${awardsList(ws,false)}</div>`:'')}}
+/* athlete home: events & certificates now built into V.aprof (by season) */
 /* ---------- coach ↔ coach messages, shared plans, time off & cover ---------- */
 const otherCoaches=()=>coachList().filter(c=>c!==ME());
 const AKIND={score:'Scoresheet',award:'Level completed',report:'Report',plan:'Plan shared',planNew:'New plan',planUpd:'Plan updated',cover:'Cover request',covered:'Cover confirmed',notice:'Notice'};
