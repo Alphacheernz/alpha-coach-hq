@@ -393,6 +393,7 @@ h2.ok svg{color:var(--good,#2e7d4f)}h2.chg svg{color:var(--pink)}.insr{padding:1
 .k8in,.fmin{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.k8inh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.k8inh svg{width:16px;height:16px;vertical-align:-3px}
 .k8t{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.k8t th,.k8t td{border:1px solid var(--line);padding:4px 5px;text-align:center;word-break:break-word}.k8t thead th{background:var(--soft);font-weight:700}.k8t tbody th{background:var(--soft);width:28px;color:var(--mute)}.k8t tr.k8tn td{text-align:left;color:var(--mute);font-style:italic;border-top:0}
 .fminr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fmc{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;font:600 12.5px Inter,system-ui;color:var(--ink);cursor:pointer;text-align:left}
+.aotw .evh svg{color:var(--pink)}.aoe{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;background:var(--pinkbg);border-radius:12px;padding:10px 14px;margin:8px 0}.aost{font-size:22px;line-height:1;color:var(--pink)}.aoe p{margin:4px 0 0}.aonew{display:grid;gap:8px;margin-top:8px}.aonew select,.aonew input:not([type=date]){width:100%;box-sizing:border-box}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -630,7 +631,7 @@ const planCard=(p,ro)=>{const isP=!!p.levels;const team=isP?S.athletes.filter(a=
 ${ro?'':`<div class="acts"><button data-a="printP" data-id="${p.id}" aria-label="Print">${I('print')}</button>${isP?`<button data-a="shareP" data-id="${p.id}" aria-label="Share with coaches" title="Share with coaches">${I('send')}</button><button data-a="copyP" data-id="${p.id}" aria-label="Copy to another day">${I('copy')}</button>`:''}<button data-a="${isP?'editP':'editT'}" data-id="${p.id}" aria-label="Edit">${I('edit')}</button><button data-a="${isP?'delP':'delT'}" data-id="${p.id}" aria-label="Delete">${I('trash')}</button></div>`}</div>
 ${isP?lastEvBtn(p):''}${isP&&(p.k8||[]).length?`<div class="k8links">${I('list')} <b>8-count sheets:</b> ${(p.k8||[]).map(id=>S.counts.find(x=>x.id===id)).filter(Boolean).map(x=>`<button class="chip p" data-a="goK8" data-id="${x.id}">${esc(x.title)} · ${x.status==='final'?'Final':esc(x.vn||'Draft')}</button>`).join(' ')}</div>`:''}${p.kpi?`<div class="kpi" style="margin-top:14px"><b>KPI:</b> ${esc(p.kpi)}</div>`:''}${p.learn?`<p style="margin:0 0 6px"><b>Today we are learning to:</b> ${esc(p.learn)}</p>`:''}
 ${planTable(p)}
-${p.notes?`<div class="notes">Notes: ${esc(p.notes)}</div>`:''}${p.scan?`<button class="linkb" data-a="viewScan" data-v="${esc(p.scan)}" style="margin-top:8px">${I('cam')} View handwritten original</button>`:''}${isP?rollBox(p):''}${isP?evalBox(p):''}
+${p.notes?`<div class="notes">Notes: ${esc(p.notes)}</div>`:''}${p.scan?`<button class="linkb" data-a="viewScan" data-v="${esc(p.scan)}" style="margin-top:8px">${I('cam')} View handwritten original</button>`:''}${isP?rollBox(p):''}${isP?aotwBox(p):''}${isP?evalBox(p):''}
 ${p.prep&&!ro?`<div class="grid" style="gap:12px;margin-top:12px"><label class="form" style="gap:6px;font-weight:600;font-size:14px">Assessment quick notes<textarea data-pf="assess" data-id="${p.id}" style="min-height:70px">${esc(p.assess||'')}</textarea></label><label class="form" style="gap:6px;font-weight:600;font-size:14px">Athlete of the day<select data-pf="aotd" data-id="${p.id}"><option value="">Choose…</option>${team.map(a=>`<option value="${a.id}" ${a.id===p.aotd?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label></div>`:p.prep&&(p.assess||p.aotd)?`<p><b>Assessment:</b> ${esc(p.assess||'–')}<br><b>Athlete of the day:</b> ${esc(p.aotd?aName(p.aotd):'–')}</p>`:''}
 </div>`};
 const plansByLevel=(list,ro)=>viewTeams().map(l=>{const ps=list.filter(p=>(p.levels||[]).includes(l)).sort((a,b)=>(a.prep&&b.prep)?(a.prep.term-b.prep.term||a.prep.week-b.prep.week):((a.date||'9')+a.day)<((b.date||'9')+b.day)?-1:1);
@@ -1163,6 +1164,19 @@ else return;render()});
 
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
+
+/* ── Athlete of the week on a lesson plan ── */
+const aotwKids=p=>S.athletes.filter(a=>(p.levels||[]).some(l=>inC(a,l))).sort((a,b)=>a.name.localeCompare(b.name));
+const aotwBox=p=>{const es=(p.aotw||[]).slice().sort((a,b)=>a.session<b.session?1:a.session>b.session?-1:b.at-a.at);const kids=aotwKids(p);const me=ME();
+return `<div class="evb aotw"><div class="evh">${I('star')} <b>Athlete of the week</b></div>
+${es.map(e=>`<div class="aoe"><span class="aost">★</span><div><b>${esc(e.name)}</b>${e.trial?' <span class="chip">Trial / not on list</span>':''}<span class="foot" style="font-style:normal"> · ${nice(e.session)} · by ${esc(nm(e.by))}</span>${e.why?`<p>${esc(e.why)}</p>`:''}</div>${(e.by===me||isAdmin)?`<button class="k8x" data-a="aotwDel" data-id="${p.id}" data-v="${e.id}" aria-label="Remove">${I('trash')}</button>`:''}</div>`).join('')}
+${canWrite?`<div class="aonew"><select id="aoS-${p.id}" class="aosel" data-pid="${p.id}" aria-label="Athlete of the week"><option value="">Choose an athlete…</option>${kids.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}<option value="_other">Someone not on the list (trial, new)…</option></select>
+<input id="aoN-${p.id}" placeholder="Their name" hidden><input id="aoW-${p.id}" placeholder="Why? (optional) — e.g. landed her first back walkover"><div class="bar" style="margin:0;align-items:center"><label class="foot" style="font-style:normal;display:flex;gap:6px;align-items:center">Session <input type="date" id="aoD-${p.id}" value="${p.date&&p.date<=TODAY?p.date:TODAY}"></label><button class="btn sm" data-a="aotwAdd" data-id="${p.id}">${I('star')} Add athlete of the week</button></div></div>`:''}</div>`};
+document.addEventListener('change',e=>{const t=e.target;if(t.classList&&t.classList.contains('aosel')){const n=$('#aoN-'+t.dataset.pid);if(n){n.hidden=t.value!=='_other';if(!n.hidden)n.focus()}}});
+XA.aotwAdd=(b,id)=>{const p=S.plans.find(x=>x.id===id);if(!p)return true;const v=vv('#aoS-'+id);let name='',aid='',trial=false;
+if(v==='_other'){name=vv('#aoN-'+id);trial=true;if(!name){toast('Type their name');return true}}else if(v){const a=S.athletes.find(x=>x.id===v);if(!a)return true;name=a.name;aid=a.id}else{toast('Choose an athlete');return true}
+p.aotw=[...(p.aotw||[]),{id:uid(),aid,name,trial,why:vv('#aoW-'+id),session:vv('#aoD-'+id)||TODAY,by:ME(),at:Date.now()}];save();toast('⭐ '+name+' is athlete of the week')};
+XA.aotwDel=(b,id)=>{const p=S.plans.find(x=>x.id===id);if(!p)return true;p.aotw=(p.aotw||[]).filter(e=>e.id!==b.dataset.v);save();toast('Removed')};
 
 /* ── pop-up pickers for drills, 8-count sections and formations ── */
 let pickHold=null;
