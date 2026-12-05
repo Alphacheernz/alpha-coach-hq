@@ -62,7 +62,7 @@ $$;
 -- Collections only an admin may change
 create or replace function public.admin_only(col text) returns boolean
 language sql immutable as $$
-  select col in ('config','templates','courses','docs','seasons','hrforms','aperms')
+  select col in ('config','templates','courses','docs','seasons','hrforms','aperms','atasks')
 $$;
 
 -- What a parent may read
