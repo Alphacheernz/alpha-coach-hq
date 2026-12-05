@@ -364,6 +364,9 @@ div.k8note{grid-column:2/-1;border:0;padding:0 2px;font-style:italic}
 .sccom{background:var(--pinkbg);border-radius:12px;padding:12px 14px;margin-top:12px}.sccom p{margin:6px 0}
 .scjud{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px}.scjud p{margin:8px 0}
 .scdrv{grid-column:1/-1;font-size:13px;color:var(--mute)}.scjud>summary{cursor:pointer}.jb{margin-top:10px}.jh{font-weight:800;font-size:13px;letter-spacing:.06em;color:var(--pink);margin-bottom:4px}.jb p{margin:6px 0}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}.tfacts{display:grid;gap:6px;margin:8px 0}.tfacts>div{display:flex;gap:8px;align-items:flex-start}.tfacts svg{width:17px;height:17px;color:var(--mute)}
+.tsc b svg{width:17px;height:17px;vertical-align:-3px}
+.tsc{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:10px}.tsc .ch{align-items:center}.tscr{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer;font:inherit;color:inherit}.tsct{font-weight:800;white-space:nowrap}.chip.warn{background:var(--pinkbg)}
 </style></head><body>
 <div id="auth" class="auth"><div class="authcard"><p class="logo" style="margin-bottom:22px">ALPHA COACH HQ</p><div id="authBody"><p class="foot">Loading…</p></div></div></div>
 <div class="wrap" id="app" hidden>
@@ -499,7 +502,7 @@ if(isAdmin&&cfgLoaded){const j=JSON.stringify(cfgBody());if(j!==cfgShadow){cfgSh
 /* ---------- state ---------- */
 let scope='mine',mode='coach',tab='hub',q='',lvF='All',day=TODAY,wkStart=monday(TODAY),showAll=false,rFrom=addD(TODAY,-29),rTo=TODAY,coachF='All',pend=false;
 Object.assign(P,{phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',swap:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',move:'<circle cx="6" cy="7" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 8c4 1 6 3 7 6" stroke-dasharray="2 3"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>'});
-const CG=[{k:'hub',l:'Coach Hub',s:'Hub',ic:'star',t:[['hub','Coach Hub','star']]},{k:'ath',l:'Athletes',s:'Athletes',ic:'users',t:[['athletes','Athlete Info','users'],['notices','Absences & Injuries','alert'],['attendance','Attendance','clip'],['progress','Skill Tracking','chart'],['contacts','Contacts','phone'],['assign','Homework & Workouts','book'],['scores','Scoresheets','award']]},{k:'work',l:'Work & HR',s:'Work',ic:'clock',t:[['roster','My Roster & Hours','clock'],['away','Time Off & Cover','away'],['shifts','Coach Cover','swap'],['training','Education & Training','grad'],['cal','Calendar','cal']]},{k:'plan',l:'Planning',s:'Plans',ic:'pencil',t:[['plans','Lesson Plans','pencil'],['week','This Week','grid'],['drills','Drill Library','film'],['notes','Practice Notes','note']]},{k:'chor',l:'Choreography',s:'Choreo',ic:'music',t:[['rvids','Routine Library','video'],['music','Music','music'],['counts','8-Count Sheets','list'],['forms','Formations','move']]}];
+const CG=[{k:'hub',l:'Coach Hub',s:'Hub',ic:'star',t:[['hub','Coach Hub','star']]},{k:'ath',l:'Athletes',s:'Athletes',ic:'users',t:[['athletes','Athlete Info','users'],['notices','Absences & Injuries','alert'],['attendance','Attendance','clip'],['progress','Skill Tracking','chart'],['contacts','Contacts','phone'],['assign','Homework & Workouts','book']]},{k:'teams',l:'Teams',s:'Teams',ic:'star',t:[['teams','My Teams','star'],['scores','Scoresheet Review','award']]},{k:'work',l:'Work & HR',s:'Work',ic:'clock',t:[['roster','My Roster & Hours','clock'],['away','Time Off & Cover','away'],['shifts','Coach Cover','swap'],['training','Education & Training','grad'],['cal','Calendar','cal']]},{k:'plan',l:'Planning',s:'Plans',ic:'pencil',t:[['plans','Lesson Plans','pencil'],['week','This Week','grid'],['drills','Drill Library','film'],['notes','Practice Notes','note']]},{k:'chor',l:'Choreography',s:'Choreo',ic:'music',t:[['rvids','Routine Library','video'],['music','Music','music'],['counts','8-Count Sheets','list'],['forms','Formations','move']]}];
 const CT=CG.flatMap(g=>g.t);const grpOf=t=>CG.find(g=>g.t.some(x=>x[0]===t))||CG[0];const lastSub={};
 const AT=[['aprof','My Profile','users'],['aassign','Homework','book'],['avids','Videos','video'],['ainj','Injury Report','band'],['aabs','Absence','away'],['aprog','My Progress','chart']];
 const ADT=[['over','Gym Overview','grid'],['follow','Follow-ups','alert'],['users','Users & Logins','users'],['cal','Calendar','cal'],['season','Season Setup','layers'],['hours','Coach Hours','clock'],['cplans','Coach Plans','pencil'],['tpl','Plan Templates','layers'],['edu','Education Videos','grad'],['docs','Planning Docs','folder'],['report','Report','pie'],['drills','Drill Library','film']];
@@ -1135,9 +1138,28 @@ else return;render()});
 /* ---------- coach: four sections (Athletes · Work & HR · Planning · Choreography) ---------- */
 const XA={};
 
+/* ── Teams page (coach view) ── */
+V.teams=()=>{const vt=viewTeams();
+return head('My Teams','Your teams at a glance — classes, coaches, athletes, competitions and scoresheets to review.')+`<div class="bar">${scopeBar()}<select id="lvF">${opts(S.levels.filter(l=>!isSkillCls(l)||vt.includes(l)),lvF,true)}</select></div>`+
+`<div class="tgrid">${vt.map(l=>{const ci=cInfo(l);const days=cDays(l);const as=S.athletes.filter(a=>inC(a,l));const co=teamCoaches(l);
+const comps=S.evts.filter(e=>(e.to||e.date)>=TODAY&&(e.teams||[]).includes(l)&&e.type==='Competition').sort((a,b)=>a.date<b.date?-1:1);
+const sc=S.scores.filter(x=>x.rel&&x.team===l).sort(scSort);const todo=sc.filter(x=>!x.shared);
+return `<div class="card team"><div class="ch"><h2 style="margin:0">${esc(l)}</h2>${isSkillCls(l)?'<span class="chip">Skill class</span>':''}</div>
+${ci.full&&ci.full!==l?`<p class="foot" style="font-style:normal;margin:2px 0 8px">${esc(ci.full)}</p>`:''}
+<div class="tfacts"><div><span>${I('cal')}</span>${days.length?days.map(d=>`${DAYS[d].slice(0,3)}${(ci.times||{})[d]?' '+esc(ci.times[d]):''}`).join(' · '):'No class times set'}</div>
+<div><span>${I('users')}</span>${as.length} athlete${as.length===1?'':'s'}</div>
+<div><span>${I('star')}</span>${co.length?co.map(c=>esc(nm(c))).join(', '):'No coaches assigned'}</div>
+${comps[0]?`<div><span>${I('award')}</span>Next comp: <b>${esc(comps[0].title)}</b> · ${nice(comps[0].date)}</div>`:''}</div>
+${isSkillCls(l)?'':`<div class="tsc"><div class="ch"><b>${I('award')} Scoresheet review</b>${todo.length?`<span class="chip warn">${todo.length} to review</span>`:sc.length?'<span class="chip ok">All shared</span>':''}</div>
+${sc.slice(0,4).map(x=>`<button class="tscr" data-a="goScores" data-id="${x.id}"><span><b>${esc(x.comp)}</b>${x.round?' · '+esc(x.round):''}<br><span class="foot" style="font-style:normal">${nice(x.date)} · ${x.shared?'Shared with parents':'Needs review'}</span></span><span class="tsct">${x.place?ord(x.place)+' · ':''}${fmtSc(scTot(x))}</span></button>`).join('')||'<p class="foot" style="font-style:normal;margin:6px 0 0">No scoresheets yet. Admin releases them here after each competition.</p>'}
+${sc.length>4?`<button class="linkb" data-a="goTeamScores" data-v="${esc(l)}">See all ${sc.length}</button>`:''}</div>`}
+<div class="bar" style="margin:12px 0 0"><button class="btn ghost sm" data-a="goTeamAtt" data-v="${esc(l)}">${I('clip')} Attendance</button><button class="btn ghost sm" data-a="newPlanFor" data-v="${esc(l)}">${I('pencil')} Plan</button></div></div>`}).join('')||'<div class="card empty">No teams yet. Ask admin to add you as a coach in Season Setup.</div>'}</div>`};
+XA.goTeamScores=b=>{tab='scores';lastSub.teams='scores';lvF=b.dataset.v};
+XA.goTeamAtt=b=>{tab='attendance';lastSub.ath='attendance';lvF=b.dataset.v};
+
 function scApplyPdf(x,r){r._pdf=true;x.sys=r.system==='CheerSport'?'cs':'cb';const yr=(/20\d\d/.exec(r.competition||'')||[''])[0];const ev=scComps().find(e=>(!yr||e.date.startsWith(yr))&&(normN(r.competition||'').includes(normN(e.title))||normN(e.title).includes(normN(r.competition||''))));
-const t=findTeam(r.team||'');if(t)x.team=t;else r.unclear.push('Team “'+r.team+'” isn’t in the app — choose the team');if(ev){x.evt=ev.id;x.date=ev.date;x.comp=ev.title}else{x.comp=r.competition||x.comp;r.unclear.push('Check the competition date')}
-x.judges=r.judges||'';x.total='';x.max='';x.place='';x.of='';scFromScan(r,x);if(r.max_total)x.max=String(r.max_total);x.round=r.round||'';x.division=r.division||'';return x}
+const t=findTeam(r.team||'');if(t)x.team=t;else{x.team=r.team;r.unclear.push('Team “'+r.team+'” isn’t in the app yet — add it in Settings, or choose the team')}const mx=(SCSYS[r.system==='CheerSport'?'cs':'cb'].max)||{};(r.scores||[]).forEach(c=>{if(!c.max&&mx[c.label])c.max=mx[c.label]});if(ev){x.evt=ev.id;x.date=ev.date;x.comp=ev.title}else{x.comp=r.competition||x.comp;r.unclear.push('Check the competition date')}
+if(!r.max_total&&(r.scores||[]).length&&r.scores.every(c=>c.max))r.max_total=Math.round(r.scores.reduce((t,c)=>t+c.max,0)*100)/100;x.judges=r.judges||'';x.total='';x.max='';x.place='';x.of='';scFromScan(r,x);if(r.max_total)x.max=String(r.max_total);x.round=r.round||'';x.division=r.division||'';return x}
 
 /* Read text-based results PDFs (HitZero / Cheerbrandz) in the browser — no Gemini needed */
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/';
@@ -1153,28 +1175,45 @@ let m=/^(.*?) Scoresheets?$/.exec(L[0]);if(!m)return null;r.team=m[1];r.competit
 m=/^(.*?)\s*Results$/.exec(L[2]||'');if(m){let d=m[1];const day=/\[(.*?)\]/.exec(d);if(day){r.round=day[1].replace(/\b(\w)(\w*)/g,(a,b,c)=>b+c.toLowerCase());d=d.replace(/\s*\[.*?\]/,'')}r.division=d.trim()}
 const hdr=r.team+' - '+r.competition;
 const C=[];for(let i=3;i<L.length;i++){const l=L[i];if(l.startsWith(hdr)){if(!/Results$/.test(l)&&L[i+1]&&/Results$/.test(L[i+1]))i++;continue}C.push(l)}
-const rows=[];let i=0;
-if(/^Team Team Size/.test(C[0]||'')){i=1;for(;i<C.length;i++){const x=/^(.+?)((?:\s+\d+(?:\.\d+)?){4,})$/.exec(C[i]);if(!x)break;rows.push({name:x[1],n:x[2].trim().split(/\s+/).map(Number)})}}
+// ── results table ──
+const COLS=['Team Size','Building','Tumbling','Cheer Overall','Sub Total','Safety Deduction','Final Score','Result'];
+let i=0,cols=[];const rows=[];
+if(/^Team\b/.test(C[0]||'')){let h=C[0].replace(/^Team\s*/,'');while(h){const c=COLS.find(c=>h.startsWith(c));if(!c)break;cols.push(c);h=h.slice(c.length).trim()}
+ i=1;for(;i<C.length;i++){const x=/^(.+?)((?:\s+\d+(?:\.\d+)?){2,})$/.exec(C[i]);if(!x)break;const n=x[2].trim().split(/\s+/).map(Number);const o={name:x[1]};cols.forEach((c,k)=>{const v=n[n.length-cols.length+k];if(v!==undefined)o[c]=v});rows.push(o)}}
+rows.forEach(o=>{o.final=o['Final Score']!=null?o['Final Score']:(o['Sub Total']||0)-(o['Safety Deduction']||0)});
 const mine=rows.find(x=>/alpha/i.test(x.name))||rows[0];
-if(mine){const n=mine.n;r.place=n[n.length-1];r.total=n[n.length-2];r.safety=n[n.length-3];}if(rows.length>1)r.of=rows.length;
-let grp='Scores',label=null,drv=[],mode='',com={},comOrder=[],inDed=false,ded=null,sysName='';const scoreRe=/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/;let maxT=0;
+if(mine){r.total=Math.round(mine.final*100)/100;r.safety=mine['Safety Deduction']||0;r.place=mine.Result!=null?mine.Result:1+rows.filter(o=>o.final>mine.final+1e-9).length}
+if(rows.length>1)r.of=rows.length;
+// ── panels, scores, comments, deductions ──
+const PANEL=/^(CheerSport|Overall|(Building|Tumbling|Jumps?) - (Difficulty|Execution))$/;
+let grp='Scores',label=null,drv=[],mode='',com={},comOrder=[],inDed=false,ded=null,buf='',maxT=0,sysName='';
+const scoreRe=/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)?$/;
+const dedRe=/^(\d\d:\d\d)\s+(.*?)\s+(\d+(?:\.\d+)?)\s+(Yes|No)\b\s*(.*)$/;
+const newGroup=g=>{grp=g;sysName+=' '+g;mode='';label=null;drv=[];inDed=false};
 for(;i<C.length;i++){const l=C[i];let t;
-if((t=/^(.*?)\s*Total:\s*([\d.]+)\s*\/\s*([\d.]+)\s*(.*)$/.exec(l))&&!/^Total Deductions/.test(l)){if(t[1])sysName=t[1];grp=(t[4]||t[1]||'Scores').trim();maxT+=+t[3];mode='';label=null;drv=[];inDed=false;continue}
-if(/^Deductions$/.test(l)){inDed=true;mode='';continue}
-if(inDed){if(/^Time Violation/.test(l))continue;if((t=/^Total Deductions\s+([\d.]+)/.exec(l)))continue;
- if((t=/^(\d\d:\d\d)\s+(.*?)\s+(\d+(?:\.\d+)?)\s+(Yes|No)\b\s*(.*)$/.exec(l))){ded={time:t[1],v:t[2].replace(/^.*?\d{4}\s*-\s*/,'').trim(),p:+t[3],warn:t[4]==='Yes',c:t[5]};r.dedNotes.push(ded);continue}
- if(ded){ded.c+=' '+l}continue}
-if(l==='Comment:'){mode='c';if(!com[grp]){com[grp]=[];comOrder.push(grp)}continue}
-if(mode==='c'){com[grp].push(l);continue}
-if((t=scoreRe.exec(l))){if(label){r.scores.push({group:grp,label,score:+t[1],max:+t[2],drivers:drv.join(', ')})}label=null;drv=[];continue}
-if(/\(([+-]?\d+(?:\.\d+)?)\)$/.test(l)&&label){const dm=/^(.*?)\s*\(([+-]?\d+(?:\.\d+)?)\)$/.exec(l);if(+dm[2])drv.push(dm[1].trim()+' '+dm[2]);continue}
-label=l}
-r.system=/cheersport/i.test(sysName+' '+r.scores.map(x=>x.group).join(' '))?'CheerSport':'All Star';r.max_total=maxT;
+ if((t=/^(.*?)\s*Total:\s*([\d.]+)\s*\/\s*([\d.]+)\s*(.*)$/.exec(l))&&!/Deductions/.test(l)){maxT+=+t[3];newGroup((t[4]||t[1]||'Scores').trim());continue}
+ if(PANEL.test(l)&&mode!=='c'){newGroup(l);continue}
+ if(PANEL.test(l)&&mode==='c'&&C[i+1]&&!scoreRe.test(C[i+1])&&/^[A-Z]/.test(C[i+1])&&!/[.:]/.test(C[i+1])){newGroup(l);continue}
+ if(/^Deductions$/.test(l)){inDed=true;mode='';buf='';continue}
+ if(inDed){
+  if(/^Total Deductions/.test(l)||/^(Time Violation|Value$|Warning Comment|Deduction$|Time$|Violation$)/.test(l))continue;
+  const cand=buf?buf+' '+l:l;
+  if((t=dedRe.exec(cand))){ded={time:t[1],v:t[2].replace(/^.*?\d{4}\s*-\s*/,'').trim(),p:+t[3],warn:t[4]==='Yes',c:t[5]};r.dedNotes.push(ded);buf='';continue}
+  if(/^\d\d:\d\d\s/.test(l)){buf=l;continue}
+  if(buf){buf=cand;continue}
+  if(ded)ded.c+=' '+l;continue}
+ if(l==='Comment:'){mode='c';if(!com[grp]){com[grp]=[];comOrder.push(grp)}continue}
+ if(mode==='c'){com[grp].push(l);continue}
+ if((t=scoreRe.exec(l))){if(label)r.scores.push({group:grp,label,score:+t[1],max:t[2]&&+t[2]>=+t[1]?+t[2]:0,drivers:drv.join(', ')});label=null;drv=[];continue}
+ const dm=/^(.*?)\s*\(([+-]?\d+(?:\.\d+)?)\)$/.exec(l);if(dm&&label){if(+dm[2])drv.push(dm[1].trim()+' '+dm[2]);continue}
+ label=l}
+r.system=/cheersport/i.test(sysName+' '+(r.division||''))?'CheerSport':'All Star';r.max_total=maxT||(r.scores.every(s=>s.max)?r.scores.reduce((a,s)=>a+s.max,0):0);
 const byV={};r.dedNotes.forEach(d=>{const k=d.v+(d.warn?' (warning)':'');byV[k]=byV[k]||{label:k,count:0,points:0};byV[k].count++;byV[k].points=Math.round((byV[k].points+d.p)*100)/100});
 r.deductions=Object.values(byV).filter(d=>d.points>0);if(!r.deductions.length&&r.safety)r.deductions=[{label:'Safety Deduction',count:1,points:r.safety}];
 const H=['Overall Comment','Performance / Energy','Group Uniformity','Tumbling','Stunts','Pyramid','Dance'];
 const fix=t=>t.replace(new RegExp('(^|\\n|[.!?] ?)('+H.map(h=>h.replace('/','\\/')).join('|')+')(?=[A-Z])','g'),(a,p,h)=>(p&&p.trim()?p.trim()+'\n\n':p)+h+': ');
-const joinW=ls=>ls.reduce((o,l)=>!o?l:(/[.!?:]$/.test(o.split('\n').pop())||/^[A-Z][A-Za-z /&.]{1,30}(:| -| \d)/.test(l)?o+'\n'+l:o+' '+l),'');const parts=comOrder.filter(g=>com[g].length).map(g=>{const txt=joinW(com[g]);return (comOrder.length>1||g!=='Scores'?g.toUpperCase()+'\n':'')+fix(txt)});
+const joinW=ls=>ls.reduce((o,l)=>!o?l:(/[.!?:]$/.test(o.split('\n').pop())||/^[A-Z][A-Za-z /&.]{1,30}(:| -| \d)/.test(l)?o+'\n'+l:o+' '+l),'');
+const parts=comOrder.filter(g=>com[g].length).map(g=>(comOrder.length>1||g!=='Scores'?g.toUpperCase()+'\n':'')+fix(joinW(com[g])));
 if(r.dedNotes.length)parts.push('DEDUCTIONS\n'+r.dedNotes.map(d=>`${d.time} ${d.v}${d.warn?' (warning)':''}${d.p?' −'+d.p.toFixed(2):''}${d.c?' — '+d.c.trim():''}`).join('\n'));
 r.judges=parts.join('\n\n');
 return r.scores.length>=2?r:null}
@@ -1207,7 +1246,7 @@ ${x._scanned?`<div class="scanok">${I('check')} <div><b>Filled in from the score
 <form class="form" id="scf">
 ${comps.length?`<label>Competition from Events<select id="scEvt"><option value="">— Type a name below —</option>${comps.map(e=>`<option value="${e.id}" ${x.evt===e.id?'selected':''}>${esc(e.title)} · ${nice(e.date)}</option>`).join('')}</select></label>`:''}
 <div class="row2"><label>Competition<input name="comp" required value="${esc(x.comp)}" placeholder="e.g. Eutopia"></label><label>Date<input type="date" name="date" value="${esc(x.date)}"></label></div>
-<div class="row2"><label>Team<select name="team">${opts(S.levels,x.team)}</select></label><label>Scoring system<select name="sys" id="scSys">${Object.entries(SCSYS).map(([k,v])=>`<option value="${k}" ${x.sys===k?'selected':''}>${v.name}</option>`).join('')}</select></label></div>
+<div class="row2"><label>Team<select name="team">${opts(S.levels.includes(x.team)?S.levels:[...S.levels,x.team],x.team)}</select></label><label>Scoring system<select name="sys" id="scSys">${Object.entries(SCSYS).map(([k,v])=>`<option value="${k}" ${x.sys===k?'selected':''}>${v.name}</option>`).join('')}</select></label></div>
 <div class="row2"><label>Division <span class="foot" style="font-weight:400">(optional)</span><input name="division" value="${esc(x.division||'')}" placeholder="e.g. Junior Level 2"></label><label>Day / round <span class="foot" style="font-weight:400">(optional)</span><input name="round" value="${esc(x.round||'')}" placeholder="e.g. Day 1"></label></div>
 <div class="row2"><label>Placing<input name="place" type="number" min="1" value="${esc(x.place||'')}" placeholder="e.g. 2"></label><label>Teams in division<input name="of" type="number" min="1" value="${esc(x.of||'')}" placeholder="e.g. 6"></label></div>
 <div><b>Scores</b> <span class="foot">Enter what's on the judges' sheet. Leave a row blank if it wasn't scored. “Out of” is optional.</span>
@@ -1236,8 +1275,8 @@ XA.scAddDed=()=>{scRead();SC.ded.push({l:SCDED[0],n:'1',p:''});scDraw();return t
 XA.scRmDed=b=>{scRead();SC.ded.splice(+b.dataset.v,1);scDraw();return true};
 XA.scShare=(b,id)=>{const x=S.scores.find(z=>z.id===id);if(!x||!x.rel)return true;x.shared=!x.shared;if(x.shared){x.sharedAt=Date.now();x.sharedBy=ME()}save();toast(x.shared?'Shared with '+x.team+' parents':'Hidden from parents')};
 XA.scRel=(b,id)=>{const x=S.scores.find(z=>z.id===id);if(!x)return true;x.rel=!x.rel;if(x.rel){x.relAt=Date.now();x.relBy=ME();scRelNotify(x)}else x.shared=false;save();toast(x.rel?'Released to '+x.team+' coaches':'Taken back — coaches and parents can no longer see it')};
-function scRelNotify(x){const to=[...new Set(teamCoaches(x.team))].filter(c=>c&&c!==ME());if(!to.length)return;S.alerts.push({id:uid(),kind:'score',score:x.id,t:`Scoresheet ready: ${x.comp} · ${x.team}`,body:`${nice(x.date)}${x.place?' · placed '+ord(x.place)+(x.of?' of '+x.of:''):''} · ${fmtSc(scTot(x))}${scMaxT(x)?' / '+fmtSc(scMaxT(x)):''}. Add your comments and share it with parents.`,to:'list',toList:to,pri:'normal',by:ME(),at:Date.now(),ack:{}})}
-XA.goScores=(b,id)=>{tab='scores';lastSub.ath='scores';const x=S.scores.find(z=>z.id===id);if(x&&viewTeams().includes(x.team))lvF=x.team;scOpen=id};
+function scRelNotify(x){const to=[...new Set(teamCoaches(x.team))].filter(c=>c&&c!==ME());if(!to.length)return;S.alerts.push({id:uid(),kind:'score',score:x.id,t:`Scoresheet ready for review: ${x.comp} · ${x.team}`,body:`${nice(x.date)}${x.place?' · placed '+ord(x.place)+(x.of?' of '+x.of:''):''} · ${fmtSc(scTot(x))}${scMaxT(x)?' / '+fmtSc(scMaxT(x)):''}. Review it, add your comments and share it with parents.`,to:'list',toList:to,pri:'normal',by:ME(),at:Date.now(),ack:{}})}
+XA.goScores=(b,id)=>{tab='scores';lastSub.teams='scores';const x=S.scores.find(z=>z.id===id);if(x&&viewTeams().includes(x.team))lvF=x.team;scOpen=id};
 let scOpen=null;
 XA.scCom=(b,id)=>{const x=S.scores.find(z=>z.id===id);if(!x)return true;$('#dlgBody').innerHTML=`<h2>Comments for parents</h2><p class="sub">${esc(x.comp)} · ${esc(x.team)} · ${nice(x.date)}</p><form class="form" id="scComF"><label>Your comments<textarea name="c" style="min-height:160px" placeholder="Highlights, what the judges loved, what we're working on before the next comp">${esc(x.comments||'')}</textarea></label><label class="chk"><input type="checkbox" name="sh" ${x.shared?'checked':''}> Share with ${esc(x.team)} parents</label><div class="bar"><button class="btn">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;$('#dlg').showModal();
 $('#scComF').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);x.comments=String(fd.get('c')||'').trim();x.editedBy=ME();x.editedAt=Date.now();const sh=!!fd.get('sh');if(sh&&!x.shared){x.sharedAt=Date.now();x.sharedBy=ME()}x.shared=sh;$('#dlg').close();save();toast(sh?'Saved and shared with '+x.team+' parents':'Comments saved')};return true};
@@ -1276,11 +1315,13 @@ if(g._pdf&&(g.scores||[]).length){x.cats=g.scores.map(r=>({g:r.group||'Scores',l
 x.cats=x.cats.filter(c=>c.s!==''||!(g.scores||[]).length?true:true);
 x.ded=(g.deductions||[]).filter(d=>d&&d.label&&(+d.count||+d.points)).map(d=>({l:String(d.label),n:String(+d.count||''),p:String(+d.points||'')}));
 x._warn=(g.unclear||[]).map(String).filter(Boolean);x._scanned=true;return x}
-function scPickFiles(cb){if(!sb||!assets){toast('Scanning works in the live app');return}const inp=document.createElement('input');inp.type='file';inp.accept='image/*,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);inp.onchange=()=>{const fs=[...inp.files].slice(0,6);inp.remove();if(fs.length)cb(fs)};inp.click()}
+function scPickFiles(cb){if(!sb||!assets){toast('Scanning works in the live app');return}const inp=document.createElement('input');inp.type='file';inp.accept='image/*,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);inp.onchange=()=>{const fs=[...inp.files].slice(0,30);inp.remove();if(fs.length)cb(fs)};inp.click()}
 async function scRunScan(fs){scanBusy(true);try{if(fs.every(f=>f.type==='application/pdf')){const got=[];for(const f of fs){let r=null;try{r=parseResults(await pdfLines(f))}catch(e){r=null}if(r)got.push([f,r])}
 if(got.length===fs.length){if(got.length===1){const [f,r]=got[0];scApplyPdf(SC,r);const a=await assets.upload(f).catch(()=>null);if(a){SC.file=a.id;SC.fileName=f.name}scanBusy(false);scDraw();if(!$('#dlg').open)$('#dlg').showModal();toast('Scores read from the PDF — check them, then release');return}
 for(const [f,r] of got){const x={id:uid(),sys:'cb',comp:'',evt:'',date:TODAY,team:S.levels[0],division:'',round:'',place:'',of:'',total:'',max:'',cats:[],ded:[],file:'',fileName:'',url:'',comments:'',judges:'',shared:false,rel:false,by:ME(),at:Date.now()};scApplyPdf(x,r);delete x._scanned;delete x._warn;const a=await assets.upload(f).catch(()=>null);if(a){x.file=a.id;x.fileName=f.name}S.scores.push(x)}
-SC=null;scanBusy(false);$('#dlg').close();save();render();toast(got.length+' scoresheets added as drafts — check each one, then release');return}}const parts=[];for(const f of fs){const isPdf=f.type==='application/pdf';const blob=isPdf?f:await shrinkImg(f,2400);parts.push({blob,mime:isPdf?'application/pdf':'image/jpeg',name:f.name})}
+SC=null;scanBusy(false);save();render();const ids=S.scores.slice(-got.length).map(x=>x.id);const comps=[...new Set(got.map(([f,r])=>r.competition).filter(Boolean))];const miss=got.map(([f,r])=>r.team).filter(t=>!findTeam(t));
+$('#dlgBody').innerHTML=`<h2>${got.length} scoresheets added</h2><p class="sub">They're saved as drafts. The PDFs don't include the competition date, so set it here for all of them.</p><form class="form" id="scBatch"><label>Date of ${esc(comps.join(' / ')||'the competition')}<input type="date" name="d" required value="${TODAY}"></label>${miss.length?`<p class="foot" style="font-style:normal">Not in the app's team list yet: <b>${esc([...new Set(miss)].join(', '))}</b> — they're kept under that name; add the team in Settings so its coaches and parents can see it.</p>`:''}<div class="bar"><button class="btn">Set date</button><button type="button" class="btn ghost" data-a="close">Skip</button></div></form>`;if(!$('#dlg').open)$('#dlg').showModal();
+$('#scBatch').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target).get('d');S.scores.filter(x=>ids.includes(x.id)).forEach(x=>x.date=d);$('#dlg').close();save();toast('Date set — check each one, then release to coaches')};return}}const parts=[];for(const f of fs.slice(0,6)){const isPdf=f.type==='application/pdf';const blob=isPdf?f:await shrinkImg(f,2400);parts.push({blob,mime:isPdf?'application/pdf':'image/jpeg',name:f.name})}
 const up=assets.upload(new File([parts[0].blob],parts[0].name||'scoresheet',{type:parts[0].mime})).catch(()=>null);
 const {data,error}=await sb.functions.invoke('scan-plan',{body:{kind:'score',system:(SCSYS[SC.sys]||SCSYS.other).name,categories:SC.cats.map(c=>({group:c.g,label:c.l})),files:await Promise.all(parts.map(async p=>({data:await b64(p.blob),mime:p.mime}))),teams:S.levels,today:TODAY}});
 if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}if(/not found|Failed to send|404/i.test(m))m='Scanning isn\'t switched on yet — the scan-plan function needs deploying in Supabase';throw new Error(m)}
