@@ -62,7 +62,7 @@ $$;
 -- Collections only an admin may change
 create or replace function public.admin_only(col text) returns boolean
 language sql immutable as $$
-  select col in ('config','templates','courses','docs','seasons')
+  select col in ('config','templates','courses','docs','seasons','hrforms')
 $$;
 
 -- What a parent may read
@@ -96,31 +96,32 @@ drop policy if exists docs_update on public.docs;
 drop policy if exists docs_delete on public.docs;
 
 create policy docs_select on public.docs for select to authenticated
-  using ( public.is_staff() or (public.my_role() = 'parent' and public.parent_can_read(collection, id, data)) );
+  using ( (public.is_staff() and (collection <> 'hrsubs' or public.is_admin() or data->>'u' = auth.uid()::text))
+          or (public.my_role() = 'parent' and public.parent_can_read(collection, id, data)) );
 
 create policy docs_insert on public.docs for insert to authenticated
   with check (
     public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection))
+    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
     or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
   );
 
 create policy docs_update on public.docs for update to authenticated
   using (
     public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection))
+    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
     or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
   )
   with check (
     public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection))
+    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
     or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
   );
 
 create policy docs_delete on public.docs for delete to authenticated
   using (
     public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection))
+    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
     or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
   );
 
