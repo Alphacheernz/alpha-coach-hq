@@ -54,9 +54,11 @@ language sql stable security definer set search_path = public as $$
   select coalesce(public.my_role() in ('admin','coach'), false)
 $$;
 
+-- A parent's athletes: the ones on their login, plus trial athletes linked to them
 create or replace function public.my_athletes() returns text[]
 language sql stable security definer set search_path = public as $$
   select coalesce((select athlete_ids from public.profiles where id = auth.uid() and active), '{}')
+    || coalesce(array(select d.id from public.docs d where d.collection = 'athletes' and d.data->>'parentId' = auth.uid()::text), '{}')
 $$;
 
 -- Collections only an admin may change
