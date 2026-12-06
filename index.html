@@ -461,9 +461,9 @@ folder:'<path d="M3 6h6l2 2h10v12H3z"/>',layers:'<path d="M12 3l9 5-9 5-9-5z"/><
 const I=k=>`<svg class="i" viewBox="0 0 24 24">${P[k]}</svg>`;
 
 /* ---------- data ---------- */
-const SPEC={seasons:'arr',hwdone:'arr',removals:'arr',incidents:'arr',athletes:'arr',plans:'arr',drills:'arr',shifts:'arr',homework:'arr',checkins:'arr',templates:'arr',courses:'arr',docs:'arr',cdone:'arr',injuries:'arr',absences:'arr',routines:'arr',counts:'arr',forms:'arr',certs:'arr',music:'arr',alerts:'arr',awards:'arr',leave:'arr',hadj:'arr',plog:'arr',evts:'arr',scores:'arr',kudos:'arr',aperms:'arr',atasks:'arr',hrforms:'arr',hrsubs:'arr',attendance:'map',notes:'map'};
+const SPEC={seasons:'arr',hwdone:'arr',removals:'arr',incidents:'arr',athletes:'arr',plans:'arr',drills:'arr',shifts:'arr',homework:'arr',checkins:'arr',templates:'arr',courses:'arr',docs:'arr',cdone:'arr',injuries:'arr',absences:'arr',routines:'arr',counts:'arr',forms:'arr',certs:'arr',music:'arr',alerts:'arr',awards:'arr',leave:'arr',hadj:'arr',plog:'arr',evts:'arr',scores:'arr',kudos:'arr',aperms:'arr',atasks:'arr',hrforms:'arr',hrsubs:'arr',paystaff:'arr',paydet:'arr',tsheets:'arr',attendance:'map',notes:'map'};
 const CFG0={club:'ALPHA CHEER',levels:['Tiny Prep','Mini Prep','Youth Prep','Elite Novice','Elite'],prep:['Tiny Prep','Mini Prep','Youth Prep'],events:['Stunts','Tumbling','Jumps','Pyramid','Dance','Motions','Tosses','Flexibility'],positions:['Flyer','Main Base','Side Base','Back Spot','Front Spot','Tumbler'],skillLevels:{'Level 1':['Forward Roll','Backward Roll','Straddle Roll','Handstand','Handstand Forward Roll','Bridge / Backbend','Backbend Kick-over','Cartwheel','Round Off','Front Limber','Front Walkover','Back Walkover','Back Extension Roll'],'Level 2':['Standing BHS','BHS Step-out','Back Walkover BHS','Round Off BHS','RO BHS Series','Front Walkover RO BHS','Jump to BHS'],'Level 3':['Back Tuck','RO BHS Tuck','Standing Tuck','Punch Front','Aerial','BHS Series to Tuck'],'Level 4+':['Layout','RO BHS Layout','Standing BHS Tuck','Toe Pitch Back Tuck','Full','RO BHS Full']},classSkill:{'Tiny Prep':'Level 1','Mini Prep':'Level 1','Youth Prep':'Level 1','Elite Novice':'Level 2','Elite':'Level 3'},focus:{week:'',month:''},coaches:['Sam','Ana','Jordan']};
-const blank=()=>({...JSON.parse(JSON.stringify(CFG0)),seasons:[],hwdone:[],removals:[],incidents:[],athletes:[],plans:[],drills:[],shifts:[],homework:[],checkins:[],templates:[],courses:[],docs:[],cdone:[],injuries:[],absences:[],routines:[],counts:[],forms:[],certs:[],music:[],alerts:[],awards:[],leave:[],hadj:[],plog:[],evts:[],scores:[],kudos:[],aperms:[],atasks:[],hrforms:[],hrsubs:[],attendance:{},notes:{}});
+const blank=()=>({...JSON.parse(JSON.stringify(CFG0)),seasons:[],hwdone:[],removals:[],incidents:[],athletes:[],plans:[],drills:[],shifts:[],homework:[],checkins:[],templates:[],courses:[],docs:[],cdone:[],injuries:[],absences:[],routines:[],counts:[],forms:[],certs:[],music:[],alerts:[],awards:[],leave:[],hadj:[],plog:[],evts:[],scores:[],kudos:[],aperms:[],atasks:[],hrforms:[],hrsubs:[],paystaff:[],paydet:[],tsheets:[],attendance:{},notes:{}});
 /* Prep worksheet — from the Alpha Cheer Grade 1 Tiny/Mini coaching book */
 const RC={a:'Roll Call & 5 Min Warm-up Game',m:10,desc:'Introduce yourself and each athlete, and the lesson goal.\nGet kids to say: "I am kind to others, I am ready to listen & I am ready to Cheer".\nWarm-up 30s on / 10–15s off: high knees, butt kicks, side hops, squats. Encourage counts but no pressure. Coaches model and do it with them.',skills:[]};
 const CD={a:'Cool Down & Stretch',m:5,desc:'',skills:[]};
@@ -544,7 +544,7 @@ if(isAdmin&&cfgLoaded){const j=JSON.stringify(cfgBody());if(j!==cfgShadow){cfgSh
 /* ---------- state ---------- */
 let scope='mine',mode='coach',tab='hub',q='',lvF='All',day=TODAY,wkStart=monday(TODAY),showAll=false,rFrom=addD(TODAY,-29),rTo=TODAY,coachF='All',pend=false;
 Object.assign(P,{phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',swap:'<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',move:'<circle cx="6" cy="7" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 8c4 1 6 3 7 6" stroke-dasharray="2 3"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>'});
-const CG=[{k:'hub',l:'Coach Hub',s:'Hub',ic:'star',t:[['hub','Coach Hub','star']]},{k:'ath',l:'Athletes',s:'Athletes',ic:'users',t:[['athletes','Athlete Info','users'],['notices','Absences & Injuries','alert'],['attendance','Attendance','clip'],['progress','Skill Tracking','chart'],['contacts','Contacts','phone'],['assign','Homework & Workouts','book']]},{k:'teams',l:'Teams',s:'Teams',ic:'star',t:[['teams','My Teams','star'],['scores','Scoresheet Review','award'],['insights','Routine Insights','chart'],['rvids','Routine Library','video'],['music','Music','music'],['counts','8-Count Sheets','list'],['forms','Formations','move']]},{k:'work',l:'Work & HR',s:'Work',ic:'clock',t:[['roster','My Roster & Hours','clock'],['away','Time Off & Cover','away'],['shifts','Coach Cover','swap'],['training','Education & Training','grad'],['hforms','Forms','clip'],['cal','Calendar','cal']]},{k:'plan',l:'Planning',s:'Plans',ic:'pencil',t:[['plans','Lesson Plans','pencil'],['week','This Week','grid'],['drills','Drill Library','film'],['notes','Practice Notes','note']]}];
+const CG=[{k:'hub',l:'Coach Hub',s:'Hub',ic:'star',t:[['hub','Coach Hub','star']]},{k:'ath',l:'Athletes',s:'Athletes',ic:'users',t:[['athletes','Athlete Info','users'],['notices','Absences & Injuries','alert'],['attendance','Attendance','clip'],['progress','Skill Tracking','chart'],['contacts','Contacts','phone'],['assign','Homework & Workouts','book']]},{k:'teams',l:'Teams',s:'Teams',ic:'star',t:[['teams','My Teams','star'],['scores','Scoresheet Review','award'],['insights','Routine Insights','chart'],['rvids','Routine Library','video'],['music','Music','music'],['counts','8-Count Sheets','list'],['forms','Formations','move']]},{k:'work',l:'Work & HR',s:'Work',ic:'clock',t:[['roster','My Roster & Hours','clock'],['pay','Timesheets & Pay','timer'],['away','Time Off & Cover','away'],['shifts','Coach Cover','swap'],['training','Education & Training','grad'],['hforms','Forms','clip'],['cal','Calendar','cal']]},{k:'plan',l:'Planning',s:'Plans',ic:'pencil',t:[['plans','Lesson Plans','pencil'],['week','This Week','grid'],['drills','Drill Library','film'],['notes','Practice Notes','note']]}];
 const CT=CG.flatMap(g=>g.t);const grpOf=t=>CG.find(g=>g.t.some(x=>x[0]===t))||CG[0];const lastSub={};
 const AT=[['aprof','My Profile','users'],['aassign','Homework','book'],['avids','Videos','video'],['ainj','Injury Report','band'],['aabs','Absence','away'],['aprog','My Progress','chart']];
 const ADT=[['over','Gym Overview','grid'],['follow','Follow-ups','alert'],['users','Users & Logins','users'],['cal','Calendar','cal'],['season','Season Setup','layers'],['hours','Staff Hours','clock'],['asess','Coach Sessions','swap'],['ahr','HR Forms','clip'],['cplans','Coach Plans','pencil'],['tpl','Plan Templates','layers'],['edu','Education Videos','grad'],['docs','Planning Docs','folder'],['report','Report','pie'],['drills','Drill Library','film']];
@@ -1214,6 +1214,181 @@ S.hadj.push({id:'adm~'+uid(),extra:true,u:ME(),date:fd.get('day')||TODAY,label:'
 
 const tkWipUI=t=>{if(t.done)return '';const w=t.wip;const mine=w&&w.u===ME();return `<div class="tkw">${w?`<span class="chip ${mine?'p':''}">${I('clock')} ${mine?'You’re working on this':esc(nm(w.u))+' is working on this'} · since ${new Date(w.at).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</span>`:''}<button class="mb" data-a="tkWip" data-id="${t.id}">${mine?'Stop working on it':w?'Take over':I('play')+' I’m working on this'}</button></div>`};
 
+/* ── Timesheets, pay details & payslips — fortnightly, Tuesday to Monday ── */
+const PAY0='2026-12-08';
+const dBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const perStart=d=>addD(PAY0,14*Math.max(0,Math.floor(dBetween(PAY0,d)/14)));
+const perEnd=s=>addD(s,13);
+const dShort=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const perLbl=s=>dShort(s)+' – '+dShort(perEnd(s));
+const curPer=()=>perStart(TODAY<PAY0?PAY0:TODAY);
+const payOf=u=>(S.paystaff||[]).find(x=>x.u===u);
+const onPay=u=>{const p=payOf(u);return !!(p&&p.on)};
+const detOf=u=>(S.paydet||[]).find(x=>x.u===u);
+const tsOf=(u,s)=>(S.tsheets||[]).find(x=>x.id===u+'~'+s);
+const r2=n=>Math.round((+n||0)*100)/100;
+const money=n=>(n<0?'−':'')+'$'+Math.abs(r2(n)).toLocaleString('en-NZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+const superList=()=>{const s=superIds();return s.length?s:PROFILES.filter(p=>p.role==='admin'&&p.active!==false).map(p=>p.id)};
+const tsLines=(u,s)=>workLog(u,s,perEnd(s)).filter(e=>e.mins>0).map(e=>({date:e.date,label:e.label,mins:e.mins,kind:e.kind})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const sumM=L=>L.reduce((t,e)=>t+(+e.mins||0),0);
+const digits=v=>String(v||'').replace(/\D/g,'');
+const irdOk=v=>{let d=digits(v);if(d.length<8||d.length>9)return false;const n=+d;if(n<10000000||n>150000000)return false;d=d.padStart(9,'0');const b=d.slice(0,8).split('').map(Number),chk=+d[8];
+const c=w=>{const r=b.reduce((t,x,i)=>t+x*w[i],0)%11;return r===0?0:11-r};let k=c([3,2,7,6,5,4,3,2]);if(k===10)k=c([7,4,3,2,5,2,7,6]);return k!==10&&k===chk};
+const bankOk=v=>{const d=digits(v);return d.length===15||d.length===16};
+const bankFmt=v=>{const d=digits(v);return d.length<15?String(v||''):`${d.slice(0,2)}-${d.slice(2,6)}-${d.slice(6,13)}-${d.slice(13)}`};
+const bankMask=v=>{const d=digits(v);return d.length>=15?'••-••••-•••'+d.slice(9,13)+'-'+d.slice(13):''};
+const irdMask=v=>{const d=digits(v);return d?'•••-•••-'+d.slice(-3):''};
+const TAXC=[['M','M — main job (most people)'],['M SL','M SL — main job, with a student loan'],['ME','ME — main job, eligible for the independent earner tax credit'],['ME SL','ME SL — as ME, with a student loan'],['SB','SB — second job, total income up to $15,600'],['S','S — second job, total income $15,601–$53,500'],['SH','SH — second job, total income $53,501–$78,100'],['ST','ST — second job, total income $78,101–$180,000'],['SA','SA — second job, total income over $180,000'],['SB SL','SB SL — as SB, with a student loan'],['S SL','S SL — as S, with a student loan'],['SH SL','SH SL — as SH, with a student loan'],['ST SL','ST SL — as ST, with a student loan'],['SA SL','SA SL — as SA, with a student loan'],['ND','ND — no declaration (taxed at 45%)']];
+const DOCK=[['ir330','IR330 tax code declaration'],['ks2','KiwiSaver deduction form (KS2)'],['id','Photo ID (passport or driver licence)'],['visa','Visa / work entitlement'],['other','Other document']];
+/* NZ PAYE estimate — 2026/27 tax year rates (brackets from 31 July 2024; ACC earners' levy 1.75%, 1.83% from 1 April 2027) */
+const PAYR={br:[[15600,.105],[53500,.175],[78100,.30],[180000,.33],[Infinity,.39]],sec:{SB:.105,S:.175,SH:.30,ST:.33,SA:.39},slF:928};
+const levyR=d=>d>='2027-04-01'?.0183:.0175;
+const annTax=a=>{let t=0,lo=0;for(const [hi,r] of PAYR.br){if(a>lo)t+=(Math.min(a,hi)-lo)*r;lo=hi}return t};
+const ietc=a=>a<24000?0:a<=66000?520:Math.max(0,520-(a-66000)*.13);
+const esctR=a=>a<=18720?.105:a<=64200?.175:a<=93720?.30:a<=216000?.33:.39;
+const payNet=o=>{o.net=r2(o.gross+(+o.gst||0)-(+o.paye||0)-(+o.sl||0)-(+o.ksE||0)-(+o.wt||0)+(+o.adjA||0));return o};
+function payCalc(u,mins,payDate){const p=payOf(u)||{},d=detOf(u)||{};const con=p.type==='con';const rate=+p.rate||0;const ord=r2(mins/60*rate),hol=!con&&p.hol?r2(ord*.08):0,gross=r2(ord+hol);
+const o={rate,mins,ord,hol,gross,type:con?'con':'emp',code:'',paye:0,sl:0,ksE:0,ksRate:0,ksEr:0,ksErRate:0,esct:0,wt:0,wtRate:0,gst:0,adjL:'',adjA:0,payDate};
+if(con){o.wtRate=+p.wt||0;o.wt=r2(gross*o.wtRate/100);o.gst=d.gstReg==='yes'?r2(gross*.15):0}
+else{const code=d.tax||'ND';o.code=code;const base=code.replace(' SL',''),sl=/ SL$/.test(code),lv=gross*levyR(payDate||TODAY);
+if(base==='M'||base==='ME'){const a=gross*26;o.paye=r2(Math.max(0,annTax(a)-(base==='ME'?ietc(a):0))/26+lv)}else if(base==='ND')o.paye=r2(gross*.45);else o.paye=r2(gross*(PAYR.sec[base]||.45)+lv);
+if(sl)o.sl=r2(base==='M'||base==='ME'?Math.max(0,gross-PAYR.slF)*.12:gross*.12);
+if(d.ks==='member'){o.ksRate=+d.ksRate||3.5;o.ksE=r2(gross*o.ksRate/100);o.ksErRate=Math.max(+d.ksRate===3?3:3.5,+p.ksEr||3.5);o.ksEr=r2(gross*o.ksErRate/100);o.esct=r2(o.ksEr*esctR((gross+o.ksEr)*26))}}
+return payNet(o)}
+const payChecklist=u=>{const d=detOf(u)||{},p=payOf(u)||{};const con=p.type==='con';const has=k=>(d.docs||[]).some(x=>x.k===k);
+return [['Legal name & address',!!(d.legal&&d.addr)],['IRD number',irdOk(d.ird)],...(con?[['GST registration',!!d.gstReg&&(d.gstReg==='no'||!!d.gstNo)]]:[['Tax code',!!d.tax],['IR330 form uploaded',has('ir330')],['KiwiSaver',!!d.ks]]),['Bank account',bankOk(d.bank)],['Entitled to work in NZ',!!d.work&&(d.work!=='visa'||has('visa'))],['Emergency contact',!!(d.ecN&&d.ecP)],['Declaration signed',!!d.decl]]};
+const payReady=u=>payChecklist(u).every(x=>x[1]);
+const tsStat=t=>!t?['Not submitted','']:t.status==='approved'?['Approved','ok']:t.status==='rejected'?['Sent back','warn']:['Waiting for approval','p'];
+const tsLineHtml=L=>L.length?L.map(e=>`<div class="hrow"><span>${dShort(e.date)} · ${esc(e.label)}</span><b>${fmtH(e.mins)}</b></div>`).join(''):'<p class="foot" style="font-style:normal">No hours in this fortnight yet.</p>';
+let prSel=null,PRC=null;
+
+/* ── Staff: my timesheets, payslips and pay details ── */
+V.pay=()=>{const u=ME(),p=payOf(u),cs=curPer();let h=head('Timesheets & Pay','Your fortnightly timesheet (Tuesday to Monday), your payslips and your pay details.');
+const ck=payChecklist(u),miss=ck.filter(x=>!x[1]);
+if(!p||!p.on)h+=`<div class="card">${I('alert')} You’re not set up for timesheets yet — a super admin will add you. You can fill in your pay details below in the meantime.</div>`;
+else{if(miss.length)h+=`<div class="card" style="border-color:var(--pink)">${I('alert')} <b>Your pay details aren’t complete</b> — still needed: ${miss.map(x=>esc(x[0])).join(', ')}. <button class="linkb" data-a="pdEdit">Update pay details</button></div>`;
+const pers=[];for(let s=PAY0;s<=cs;s=addD(s,14))pers.push(s);
+h+=pers.filter(s=>{const t=tsOf(u,s);return !t||t.status!=='approved'}).reverse().map(s=>{const t=tsOf(u,s),live=tsLines(u,s),useLive=!t||t.status==='rejected';const L=useLive?live:t.lines||[],m=sumM(L);const [st,cl]=tsStat(t);const ended=TODAY>=perEnd(s);const est=payCalc(u,m,TODAY);const changed=t&&t.status==='submitted'&&sumM(live)!==t.mins;
+return `<div class="card"><div class="ch"><h2 style="margin:0">${I('timer')} ${perLbl(s)}</h2><span class="chip ${cl}">${s===cs&&!t?'This fortnight':st}</span></div>
+${t&&t.status==='rejected'&&t.rejNote?`<p style="margin:10px 0 0">${I('alert')} <b>Sent back:</b> ${esc(t.rejNote)}</p>`:''}
+<div style="margin:10px 0">${tsLineHtml(L)}</div><div class="hrow" style="border-top:2px solid var(--line)"><b>Total</b><b>${fmtH(m)}${p.rate?` · about ${money(est.gross)} before tax`:''}</b></div>
+<div class="bar" style="margin-top:12px">${useLive?(ended?`<button class="btn" data-a="tsSubmit" data-v="${s}">${I('check')} ${t?'Resubmit':'Submit'} timesheet</button>`:`<span class="foot" style="font-style:normal">You can submit this from ${dShort(perEnd(s))}.</span>`):`<span class="foot" style="font-style:normal">Submitted ${new Date(t.subAt||t.at||Date.now()).toLocaleDateString()}.</span>${changed?`<button class="btn ghost sm" data-a="tsSubmit" data-v="${s}">Update with latest hours</button>`:''}`}<button class="btn ghost sm" data-a="addExtraH">${I('plus')} Add missing time</button></div></div>`}).join('')}
+const slips=(S.tsheets||[]).filter(t=>t.u===u&&t.status==='approved').sort((a,b)=>a.start<b.start?1:-1);
+h+=`<h2 style="margin:22px 0 10px">Payslips</h2><div class="card">${slips.map(t=>`<div class="hrrow"><span><b>${perLbl(t.start)}</b><br><span class="foot" style="font-style:normal">${fmtH(t.mins)} · paid ${nice(t.slip&&t.slip.payDate)}</span></span><span class="bar" style="margin:0"><b>${money(t.slip&&t.slip.net)}</b><button class="btn ghost sm" data-a="prSlip" data-id="${u}" data-v="${t.start}">View payslip</button></span></div>`).join('')||'<p class="foot" style="font-style:normal">No payslips yet — they appear here once a timesheet is approved.</p>'}</div>`;
+h+=`<h2 style="margin:22px 0 10px">My pay details</h2><div class="card">${ck.map(([l,ok])=>`<div class="hrow"><span>${l}</span>${ok?'<span class="chip ok">✓ Done</span>':'<span class="chip warn">Needed</span>'}</div>`).join('')}<div class="bar" style="margin-top:12px"><button class="btn" data-a="pdEdit">${I('pencil')} Update pay details</button></div><p class="foot" style="font-style:normal;margin-top:8px">Only you and the super admin can see your bank account, IRD number and documents.</p></div>`;
+return h};
+
+XA.tsSubmit=(b)=>{const u=ME(),s=b.dataset.v;const L=tsLines(u,s),m=sumM(L);if(!m){toast('There are no hours in this fortnight');return true}
+let t=tsOf(u,s);if(!t){t={id:u+'~'+s,u,start:s,end:perEnd(s)};S.tsheets.push(t)}Object.assign(t,{status:'submitted',lines:L,mins:m,subAt:Date.now(),rejNote:''});
+S.alerts.push({id:uid(),kind:'notice',t:`${nm(u)} submitted a timesheet`,body:`${perLbl(s)} · ${fmtH(m)}. Open Admin → Payroll to approve it.`,to:'list',toList:superList().filter(x=>x!==u),pri:'normal',by:u,at:Date.now(),ack:{}});
+save();toast('Timesheet submitted')};
+
+/* pay details form (bank account, IRD, tax code, KiwiSaver, right to work…) */
+const privUp=async f=>{if(!sb||!sb.storage)throw new Error('offline');const path=`private/${myId}/${Date.now()}-${(f.name||'file').replace(/[^\w.-]+/g,'_')}`;const {error}=await sb.storage.from('media').upload(path,f,{contentType:f.type||undefined});if(error)throw error;return path};
+XA.pdEdit=()=>{const u=ME(),d=detOf(u)||{},p=payOf(u)||{},con=p.type==='con';const sel=(n,opts,v)=>`<select name="${n}">${opts.map(([k,l])=>`<option value="${k}" ${k===(v||'')?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const docs=d.docs||[];
+$('#dlgBody').innerHTML=`<h2>My pay details</h2><p class="sub">Needed to pay you correctly and meet New Zealand tax and employment rules. Only you and the super admin can see these.</p><form class="form" id="pdF">
+<div class="sec">About you</div><label>Full legal name *<input name="legal" required value="${esc(d.legal||nm(u))}"></label><label>Home address *<textarea name="addr" required rows="2">${esc(d.addr||'')}</textarea></label><div class="bar" style="margin:0;gap:12px"><label style="flex:1">Date of birth<input type="date" name="dob" value="${esc(d.dob||'')}" max="${TODAY}"></label><label style="flex:1">Phone<input name="ph" value="${esc(d.ph||'')}"></label></div>
+<div class="sec">Tax</div><label>IRD number *<input name="ird" inputmode="numeric" required value="${esc(d.ird||'')}" placeholder="e.g. 123-456-789"></label>
+${con?`<label>Are you GST registered? *${sel('gstReg',[['','Choose…'],['no','No'],['yes','Yes — add GST to my pay']],d.gstReg)}</label><label>GST number<input name="gstNo" value="${esc(d.gstNo||'')}"></label>`:
+`<label>Tax code (from your IR330) *${sel('tax',[['','Choose…'],...TAXC],d.tax)}</label><p class="foot" style="font-style:normal;margin:-6px 0 0">Not sure? Use <b>M</b> if this is your main or only job. If you’ve got a student loan add SL. Without a tax code we have to use the no-declaration rate (45%).</p>
+<div class="sec">KiwiSaver</div><label>KiwiSaver *${sel('ks',[['','Choose…'],['member','I’m a member — deduct from my pay'],['optout','Opted out / savings suspension'],['no','Not a member (and not joining)']],d.ks)}</label><label>My contribution rate${sel('ksRate',[['3.5','3.5% (default)'],['4','4%'],['6','6%'],['8','8%'],['10','10%'],['3','3% (temporary rate reduction from IRD)']],String(d.ksRate||'3.5'))}</label><p class="foot" style="font-style:normal;margin:-6px 0 0">New to KiwiSaver? You’re automatically enrolled — you can opt out through IRD between weeks 2 and 8 of starting.</p>`}
+<div class="sec">Bank account</div><label>Bank account number *<input name="bank" inputmode="numeric" required value="${esc(bankFmt(d.bank))}" placeholder="12-3456-7890123-00"></label><label>Name on the account<input name="accName" value="${esc(d.accName||'')}"></label>
+<div class="sec">Right to work</div><label>Entitled to work in NZ as *${sel('work',[['','Choose…'],['citizen','NZ citizen'],['resident','NZ resident'],['aus','Australian citizen or resident'],['visa','Visa holder (upload your visa below)']],d.work)}</label><label>Visa expiry <span class="foot" style="font-weight:400">(visa holders)</span><input type="date" name="visaExp" value="${esc(d.visaExp||'')}"></label>
+<div class="sec">Emergency contact</div><div class="bar" style="margin:0;gap:12px"><label style="flex:1">Name *<input name="ecN" value="${esc(d.ecN||'')}"></label><label style="flex:1">Phone *<input name="ecP" value="${esc(d.ecP||'')}"></label></div>
+<div class="sec">Documents</div>${docs.map((x,i)=>`<div class="hrow"><span>${esc((DOCK.find(k=>k[0]===x.k)||[0,'Document'])[1])} · ${esc(x.fileName||'')}</span><span><button type="button" class="linkb" data-a="hrFile" data-v="${esc(x.file)}">Open</button> <button type="button" class="linkb" data-a="pdDocDel" data-v="${i}">Remove</button></span></div>`).join('')}
+<div class="bar" style="margin:0;gap:12px;flex-wrap:wrap"><label style="flex:1;min-width:180px">Upload a document${sel('dk',con?DOCK.filter(k=>k[0]!=='ks2'&&k[0]!=='ir330'):DOCK,con?'id':'ir330')}</label><label style="flex:1;min-width:180px">File (PDF or photo)<input type="file" name="file" accept="application/pdf,image/*"></label></div>
+<label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-weight:500"><input type="checkbox" name="decl" ${d.decl?'checked':''} style="width:auto;margin-top:4px"> I confirm these details are true and correct, and I’ll update them if anything changes. *</label>
+<div class="bar"><button class="btn" id="pdGo">${I('check')} Save pay details</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;$('#dlg').showModal();
+$('#pdF').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),g=k=>String(fd.get(k)||'').trim();
+if(!irdOk(g('ird')))return toast('That IRD number doesn’t look right — please check it');if(!bankOk(g('bank')))return toast('Bank account numbers have 15 or 16 digits, e.g. 12-3456-7890123-00');if(!fd.get('decl'))return toast('Please tick the declaration');
+const file=fd.get('file');let doc=null;if(file&&file.size){if(file.size>20*1024*1024)return toast('That file is over 20 MB');$('#pdGo').disabled=true;try{toast('Uploading…');doc={k:g('dk'),file:await privUp(file),fileName:file.name,at:Date.now()}}catch(err){$('#pdGo').disabled=false;return toast('Upload failed — documents can be uploaded in the live app')}}
+let x=detOf(u);if(!x){x={id:u,u,docs:[]};S.paydet.push(x)}
+Object.assign(x,{legal:g('legal'),addr:g('addr'),dob:g('dob'),ph:g('ph'),ird:digits(g('ird')),bank:digits(g('bank')),accName:g('accName'),work:g('work'),visaExp:g('visaExp'),ecN:g('ecN'),ecP:g('ecP'),decl:true,declAt:Date.now(),at:Date.now()});
+if(con)Object.assign(x,{gstReg:g('gstReg'),gstNo:g('gstNo')});else Object.assign(x,{tax:g('tax'),ks:g('ks'),ksRate:+g('ksRate')||3.5});
+if(doc)x.docs=[...(x.docs||[]),doc];$('#dlg').close();save();render();toast('Pay details saved')};return true};
+XA.pdDocDel=b=>{const x=detOf(ME());if(x){x.docs=(x.docs||[]).filter((_,i)=>i!==+b.dataset.v);save()}XA.pdEdit();return true};
+
+/* ── Payslip (staff and super admin) ── */
+XA.prSlip=(b,u)=>{const s=b.dataset.v,t=tsOf(u,s);if(!t||!t.slip)return true;const o=t.slip,d=detOf(u)||{};
+const ty=o.payDate>=o.payDate.slice(0,4)+'-04-01'?o.payDate.slice(0,4)+'-04-01':(+o.payDate.slice(0,4)-1)+'-04-01';
+const ytd=(S.tsheets||[]).filter(x=>x.u===u&&x.status==='approved'&&x.slip&&x.slip.payDate>=ty&&x.slip.payDate<=o.payDate).reduce((a,x)=>({g:a.g+x.slip.gross,p:a.p+(x.slip.paye||0)+(x.slip.wt||0),k:a.k+(x.slip.ksE||0),n:a.n+x.slip.net}),{g:0,p:0,k:0,n:0});
+const row=(l,v,bold)=>`<tr><td style="padding:6px 0;border-bottom:1px solid #e5e5e5">${bold?'<b>'+l+'</b>':l}</td><td style="padding:6px 0;border-bottom:1px solid #e5e5e5;text-align:right">${bold?'<b>'+v+'</b>':v}</td></tr>`;
+const con=o.type==='con';
+$('#dlgBody').innerHTML=`<div class="hrdoc"><h2 style="margin:0">Alpha Cheer NZ — ${con?'Payment advice':'Payslip'}</h2><p style="margin:6px 0 14px;color:#666">Pay period ${perLbl(t.start)} · Paid ${nice(o.payDate)}</p>
+<table style="width:100%;border-collapse:collapse;margin-bottom:14px">${row('Name',esc(o.legal||nm(u)))}${row('IRD number',esc(o.irdMask||'—'))}${con?row('Type','Contractor'):row('Tax code',esc(o.code||'ND'))}${row('Paid into',esc(o.bankMask||'—'))}</table>
+<table style="width:100%;border-collapse:collapse;margin-bottom:14px"><tr><th style="text-align:left;padding:6px 0">Earnings</th><th></th></tr>
+${row(`Hours worked: ${r2(o.mins/60)} h × ${money(o.rate)}/h`,money(o.ord))}${o.hol?row('Holiday pay (8%)',money(o.hol)):''}${row('Gross pay',money(o.gross),1)}${o.gst?row('GST (15%)',money(o.gst)):''}</table>
+<table style="width:100%;border-collapse:collapse;margin-bottom:14px"><tr><th style="text-align:left;padding:6px 0">Deductions</th><th></th></tr>
+${con?row(`Withholding tax${o.wtRate?' ('+o.wtRate+'%)':''}`,money(o.wt)):row('PAYE (includes ACC earners’ levy)',money(o.paye))+(o.sl?row('Student loan',money(o.sl)):'')+(o.ksE?row(`KiwiSaver (${o.ksRate}%)`,money(o.ksE)):'')}
+${o.adjA?row(esc(o.adjL||'Adjustment'),money(o.adjA)):''}${row('Net pay',money(o.net),1)}</table>
+${!con&&o.ksEr?`<p style="margin:0 0 10px;color:#444">Employer KiwiSaver contribution (${o.ksErRate}%): ${money(o.ksEr)}, less ESCT ${money(o.esct)} = ${money(o.ksEr-o.esct)} paid to your KiwiSaver.</p>`:''}
+<p style="margin:0 0 10px;color:#444"><b>Tax year to date</b> (from ${nice(ty)}): gross ${money(ytd.g)} · tax ${money(ytd.p)}${ytd.k?' · KiwiSaver '+money(ytd.k):''} · net ${money(ytd.n)}</p>
+${o.note?`<p style="margin:0 0 10px">${esc(o.note)}</p>`:''}
+<details><summary style="cursor:pointer;color:#666">Hours (${fmtH(t.mins)})</summary>${tsLineHtml(t.lines||[])}</details></div>
+<div class="bar noprint" style="margin-top:14px"><button class="btn ghost" data-a="hrPrint">${I('print')} Print / save PDF</button><button class="btn ghost" data-a="close">Close</button></div>`;$('#dlg').showModal();return true};
+
+/* ── Super admin: Payroll ── */
+V.payroll=()=>{if(!isSuper())return head('Payroll','Only a super admin can see payroll.');const cs=curPer();const s=prSel&&prSel<=cs?prSel:cs;
+const staff=PROFILES.filter(p=>(p.role==='coach'||p.role==='admin')&&p.active!==false).sort((a,b)=>nm(a.id).localeCompare(nm(b.id)));const on=staff.filter(p=>onPay(p.id));
+const rows=on.map(p=>{const t=tsOf(p.id,s),L=!t||t.status==='rejected'?tsLines(p.id,s):t.lines||[],m=sumM(L);return {u:p.id,t,m,est:t&&t.slip?t.slip:payCalc(p.id,m,TODAY)}});
+const appr=rows.filter(r=>r.t&&r.t.status==='approved');const waiting=rows.filter(r=>r.t&&r.t.status==='submitted').length;
+return head('Payroll','Fortnightly timesheets (Tuesday to Monday). Approve a timesheet to create the payslip.')+
+`<div class="bar"><button class="btn ghost sm" data-a="prPer" data-v="${addD(s,-14)}" ${s<=PAY0?'disabled':''}>‹ Previous</button><b style="font-size:17px">${perLbl(s)}</b><button class="btn ghost sm" data-a="prPer" data-v="${addD(s,14)}" ${s>=cs?'disabled':''}>Next ›</button>${s===cs?'<span class="chip p">This fortnight</span>':''}${waiting?`<span class="chip warn">${waiting} waiting for approval</span>`:''}</div>
+<div class="card"><div style="overflow-x:auto"><table style="min-width:560px"><thead><tr><th style="text-align:left">Staff</th><th>Hours</th><th>Status</th><th style="text-align:right">Gross</th><th style="text-align:right">Net</th><th></th></tr></thead><tbody>
+${rows.map(r=>{const [st,cl]=tsStat(r.t);return `<tr><td><b>${esc(nm(r.u))}</b>${payReady(r.u)?'':' <span class="chip warn" style="font-size:11.5px;white-space:nowrap">Details missing</span>'}</td><td style="text-align:center">${fmtH(r.m)}</td><td style="text-align:center"><span class="chip ${cl}">${st}</span></td><td style="text-align:right">${money(r.est.gross)}</td><td style="text-align:right">${r.t&&r.t.slip?'<b>'+money(r.t.slip.net)+'</b>':'<span class="foot">≈ '+money(r.est.net)+'</span>'}</td><td style="text-align:right;white-space:nowrap">${r.t&&r.t.status==='approved'?`<button class="btn ghost sm" data-a="prSlip" data-id="${r.u}" data-v="${s}">Payslip</button> <button class="linkb" data-a="prUnapp" data-id="${r.u}" data-v="${s}">Undo</button>`:`<button class="btn sm" data-a="prRev" data-id="${r.u}" data-v="${s}">Review</button>`}</td></tr>`}).join('')||'<tr><td colspan="6" class="foot">No one is on payroll yet — add staff below.</td></tr>'}
+</tbody>${appr.length?`<tfoot><tr><td colspan="3"><b>Approved (${appr.length})</b></td><td style="text-align:right"><b>${money(appr.reduce((a,r)=>a+r.t.slip.gross,0))}</b></td><td style="text-align:right"><b>${money(appr.reduce((a,r)=>a+r.t.slip.net,0))}</b></td><td></td></tr></tfoot>`:''}</table></div>
+${appr.length?`<div class="bar" style="margin-top:12px"><button class="btn ghost sm" data-a="prBank" data-v="${s}">${I('copy')} Copy bank payment list</button><span class="foot" style="font-style:normal">Name, account, net pay — paste into your bank or a spreadsheet.</span></div>`:''}</div>
+<h2 style="margin:22px 0 10px">Who’s on payroll</h2><p class="foot" style="font-style:normal;margin:-4px 0 10px">Choose the coaches and admin staff who fill in timesheets, and set their pay rate.</p>
+<div class="card">${staff.map(p=>{const x=payOf(p.id),d=detOf(p.id);return `<div class="hrrow"><span><b>${esc(nm(p.id))}</b> <span class="foot" style="font-style:normal">${p.role==='admin'?'Admin':'Coach'}</span><br><span class="foot" style="font-style:normal">${x&&x.on?`${x.rate?money(x.rate)+'/hour':'<b style="color:var(--bad)">No pay rate</b>'} · ${x.type==='con'?'Contractor':'Employee'}${x.hol&&x.type!=='con'?' · +8% holiday pay':''}`:'Not on payroll'}${x&&x.on?` · ${payReady(p.id)?'pay details complete':d?'pay details incomplete':'no pay details yet'}`:''}</span></span><span class="bar" style="margin:0">${x&&x.on?`<button class="btn ghost sm" data-a="prDet" data-id="${p.id}">Pay details</button>`:''}<button class="btn ${x&&x.on?'ghost ':''}sm" data-a="prSet" data-id="${p.id}">${x&&x.on?'Edit':I('plus')+' Add to payroll'}</button></span></div>`}).join('')}</div>
+<p class="foot" style="font-style:normal;margin-top:12px">PAYE, student loan and KiwiSaver are worked out using 2026/27 IRD rates and can be changed before you approve. Check them against IRD’s PAYE calculator or your payroll software, and remember to file each payday with IRD.</p>`};
+XA.prPer=b=>{prSel=b.dataset.v};
+XA.prSet=(b,u)=>{const x=payOf(u)||{};$('#dlgBody').innerHTML=`<h2>Payroll — ${esc(nm(u))}</h2><form class="form" id="psF"><label class="chk" style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="on" ${x.on||!payOf(u)?'checked':''} style="width:auto"> Fills in fortnightly timesheets</label>
+<label>Pay rate ($ per hour) *<input name="rate" type="number" step="0.01" min="0" required value="${x.rate||''}" placeholder="e.g. 28.50"></label>
+<label>Paid as${`<select name="type"><option value="emp" ${x.type!=='con'?'selected':''}>Employee — PAYE deducted</option><option value="con" ${x.type==='con'?'selected':''}>Contractor — paid on invoice</option></select>`}</label>
+<label class="chk" style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="hol" ${x.hol?'checked':''} style="width:auto"> Add 8% holiday pay to each pay (casual employees, pay-as-you-go)</label>
+<label>Employer KiwiSaver % <span class="foot" style="font-weight:400">(employees, minimum 3.5%)</span><input name="ksEr" type="number" step="0.5" min="3" value="${x.ksEr||3.5}"></label>
+<label>Withholding tax % <span class="foot" style="font-weight:400">(contractors — leave 0 if they pay their own tax)</span><input name="wt" type="number" step="0.5" min="0" max="50" value="${x.wt||0}"></label>
+<div class="bar"><button class="btn">${I('check')} Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;$('#dlg').showModal();
+$('#psF').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const rate=+fd.get('rate');if(!(rate>0))return toast('Enter a pay rate');let y=payOf(u);const was=y&&y.on;if(!y){y={id:u,u};S.paystaff.push(y)}
+Object.assign(y,{on:!!fd.get('on'),rate:r2(rate),type:fd.get('type'),hol:!!fd.get('hol'),ksEr:+fd.get('ksEr')||3.5,wt:+fd.get('wt')||0,by:ME(),at:Date.now()});
+if(y.on&&!was&&u!==ME())S.alerts.push({id:uid(),kind:'notice',t:'You’re set up for fortnightly timesheets',body:'Open Work & HR → Timesheets & Pay and fill in your pay details (bank account, IRD number, tax code).',to:'list',toList:[u],pri:'normal',by:ME(),at:Date.now(),ack:{}});
+$('#dlg').close();save();render();toast('Saved')};return true};
+XA.prDet=(b,u)=>{const d=detOf(u)||{},ck=payChecklist(u);const r=(l,v)=>`<div class="hra"><span>${l}</span><b>${v?esc(v):'—'}</b></div>`;const lab=(arr,k)=>(arr.find(x=>x[0]===k)||[0,k||''])[1];
+$('#dlgBody').innerHTML=`<div class="hrdoc"><h2>Pay details — ${esc(nm(u))}</h2>${ck.filter(x=>!x[1]).length?`<p>${I('alert')} Still needed: ${ck.filter(x=>!x[1]).map(x=>esc(x[0])).join(', ')}</p>`:''}
+${r('Legal name',d.legal)}${r('Address',d.addr)}${r('Date of birth',d.dob&&nice(d.dob))}${r('Phone',d.ph)}${r('IRD number',d.ird&&d.ird.replace(/(\d{2,3})(\d{3})(\d{3})$/,'$1-$2-$3'))}${r('Tax code',d.tax)}${r('KiwiSaver',d.ks==='member'?'Member — '+(d.ksRate||3.5)+'%':d.ks==='optout'?'Opted out / suspended':d.ks==='no'?'Not a member':'')}${d.gstReg?r('GST registered',d.gstReg==='yes'?'Yes — '+(d.gstNo||''):'No'):''}${r('Bank account',d.bank&&bankFmt(d.bank))}${r('Account name',d.accName)}${r('Right to work',{citizen:'NZ citizen',resident:'NZ resident',aus:'Australian citizen/resident',visa:'Visa holder'}[d.work]+(d.visaExp?' · visa expires '+nice(d.visaExp):''))}${r('Emergency contact',[d.ecN,d.ecP].filter(Boolean).join(' · '))}${r('Declaration',d.decl?'Signed '+new Date(d.declAt||d.at).toLocaleDateString():'')}
+${(d.docs||[]).map(x=>`<div class="hra"><span>${esc(lab(DOCK,x.k))}</span><b><button class="linkb noprint" data-a="hrFile" data-v="${esc(x.file)}">Open ${esc(x.fileName||'file')}</button></b></div>`).join('')}</div>
+<div class="bar noprint" style="margin-top:14px"><button class="btn ghost" data-a="close">Close</button></div>`;$('#dlg').showModal();return true};
+const prFields=()=>{const o=PRC;['paye','sl','ksE','wt','gst','adjA'].forEach(k=>{const el=$('#pr_'+k);if(el)o[k]=r2(el.value)});const l=$('#pr_adjL');if(l)o.adjL=l.value.trim();o.payDate=$('#pr_pd').value||TODAY;payNet(o);$('#prNet').textContent=money(o.net)};
+XA.prRev=(b,u)=>{const s=b.dataset.v,t=tsOf(u,s);const L=!t||t.status==='rejected'?tsLines(u,s):t.lines||[],m=sumM(L);const pd=TODAY>perEnd(s)?TODAY:addD(perEnd(s),2);
+PRC=payCalc(u,m,pd);const o=PRC,con=o.type==='con';const p=payOf(u)||{};const ck=payChecklist(u).filter(x=>!x[1]);
+const inp=(k,l)=>`<div class="hrow"><span>${l}</span><input id="pr_${k}" type="number" step="0.01" value="${o[k]}" style="width:120px;text-align:right"></div>`;
+$('#dlgBody').innerHTML=`<h2>${esc(nm(u))} — ${perLbl(s)}</h2><p class="sub">${t?tsStat(t)[0]+(t.subAt?' · submitted '+new Date(t.subAt).toLocaleDateString():''):'Not submitted yet — approving uses the hours logged so far.'}</p>
+${ck.length?`<div class="card" style="border-color:var(--pink);padding:12px">${I('alert')} Pay details missing: ${ck.map(x=>esc(x[0])).join(', ')}.${!con&&!(detOf(u)||{}).tax?' No tax code, so the no-declaration rate (45%) is used.':''}</div>`:''}
+<details ${L.length<=8?'open':''}><summary style="cursor:pointer;font-weight:700">Hours · ${fmtH(m)}</summary>${tsLineHtml(L)}</details>
+<div class="form" style="margin-top:12px"><div class="hrow"><span>${r2(m/60)} h × ${money(o.rate)}/h</span><b>${money(o.ord)}</b></div>${o.hol?`<div class="hrow"><span>Holiday pay 8%</span><b>${money(o.hol)}</b></div>`:''}<div class="hrow"><b>Gross</b><b>${money(o.gross)}</b></div>
+${con?inp('wt',`Withholding tax${o.wtRate?' ('+o.wtRate+'%)':''}`)+(o.gst?inp('gst','GST (15%) added'):''):inp('paye',`PAYE incl. ACC levy · tax code ${esc(o.code)}`)+inp('sl','Student loan')+inp('ksE',`KiwiSaver employee${o.ksRate?' ('+o.ksRate+'%)':''}`)}
+<div class="hrow"><input id="pr_adjL" placeholder="Other payment or deduction (optional)" style="flex:1"><input id="pr_adjA" type="number" step="0.01" value="0" style="width:120px;text-align:right" title="Use a minus for a deduction"></div>
+<div class="hrow" style="border-top:2px solid var(--line)"><b>Net pay</b><b id="prNet" style="font-size:18px">${money(o.net)}</b></div>
+${!con&&o.ksEr?`<p class="foot" style="font-style:normal">Employer KiwiSaver ${o.ksErRate}%: ${money(o.ksEr)} (ESCT ${money(o.esct)}) — paid on top, not taken from their pay.</p>`:''}
+<label>Pay date<input type="date" id="pr_pd" value="${pd}"></label><label>Note on payslip <span class="foot" style="font-weight:400">(optional)</span><input id="pr_note"></label><label>Reason if sending back<input id="pr_rej" placeholder="e.g. Please add Saturday’s comp hours"></label>
+<p class="foot" style="font-style:normal">Tax figures are estimates using 2026/27 IRD rates — change any amount before approving.${p.rate?'':' <b>No pay rate set.</b>'}</p>
+<div class="bar"><button class="btn" data-a="prApprove" data-id="${u}" data-v="${s}">${I('check')} Approve & create payslip</button><button class="btn ghost" data-a="prReject" data-id="${u}" data-v="${s}">Send back</button><button class="btn ghost" data-a="close">Cancel</button></div></div>`;$('#dlg').showModal();
+$$('#dlgBody input[id^=pr_]').forEach(el=>el.oninput=prFields);PRC._L=L;return true};
+XA.prApprove=(b,u)=>{const s=b.dataset.v;prFields();const o=PRC,L=o._L||[];if(!(o.rate>0)){toast('Set a pay rate for '+nm(u)+' first');return true}const d=detOf(u)||{};
+let t=tsOf(u,s);if(!t){t={id:u+'~'+s,u,start:s,end:perEnd(s)};S.tsheets.push(t)}if(!t.lines||t.status==='rejected'||!t.status)Object.assign(t,{lines:L,mins:sumM(L)});
+const slip={...o,mins:t.mins,legal:d.legal||nm(u),irdMask:irdMask(d.ird),bankMask:bankMask(d.bank),note:($('#pr_note').value||'').trim()};delete slip._L;
+Object.assign(t,{status:'approved',slip,appBy:ME(),appAt:Date.now(),rejNote:''});delete t._L;
+if(u!==ME())S.alerts.push({id:uid(),kind:'notice',t:'Your payslip is ready',body:`${perLbl(s)} · open Work & HR → Timesheets & Pay to view it.`,to:'list',toList:[u],pri:'normal',by:ME(),at:Date.now(),ack:{}});
+$('#dlg').close();save();render();toast('Approved — payslip created');return true};
+XA.prReject=(b,u)=>{const s=b.dataset.v,why=($('#pr_rej').value||'').trim();if(!why){toast('Add a reason so they know what to fix');return true}
+let t=tsOf(u,s);if(!t){t={id:u+'~'+s,u,start:s,end:perEnd(s),lines:[],mins:0};S.tsheets.push(t)}Object.assign(t,{status:'rejected',rejNote:why});delete t._L;
+S.alerts.push({id:uid(),kind:'notice',t:'Your timesheet was sent back',body:`${perLbl(s)}: ${why}`,to:'list',toList:[u],pri:'normal',by:ME(),at:Date.now(),ack:{}});$('#dlg').close();save();render();toast('Sent back');return true};
+XA.prUnapp=(b,u)=>{$('#dlgBody').innerHTML=`<h2>Undo the approval for ${esc(nm(u))}?</h2><p class="sub">The payslip is removed and the timesheet goes back to waiting for approval.</p><div class="bar"><button class="btn" data-a="doPrUnapp" data-id="${u}|${b.dataset.v}">Undo approval</button><button class="btn ghost" data-a="close">Cancel</button></div>`;$('#dlg').showModal();return true};
+XA.doPrUnapp=(b,v)=>{const [u,s]=String(v).split('|');const t=tsOf(u,s);$('#dlg').close();if(t){t.status='submitted';delete t.slip}save();toast('Approval undone')};
+XA.prBank=b=>{const s=b.dataset.v;const L=(S.tsheets||[]).filter(t=>t.start===s&&t.status==='approved'&&t.slip).map(t=>{const d=detOf(t.u)||{};return [d.accName||d.legal||nm(t.u),bankFmt(d.bank),t.slip.net.toFixed(2),'Pay '+s].join('\t')});
+navigator.clipboard.writeText(['Name\tAccount\tAmount\tReference',...L].join('\n')).then(()=>toast('Copied '+L.length+' payment'+(L.length>1?'s':'')),()=>toast('Couldn’t copy'));return true};
+
 /* ── Admin Hub: every notification and to-do in one place ── */
 V.ahub=()=>{const ok=k=>admTabs().some(x=>x[0]===k);const t=[];
 const fu=(S.removals||[]).filter(x=>x.status==='pending').length+(S.incidents||[]).filter(x=>x.status==='submitted').length;
@@ -1223,7 +1398,7 @@ const drafts=S.scores.filter(x=>!x.rel).length;
 const hrOut=S.hrforms.filter(f=>f.active!==false).reduce((n,f)=>{const who=f.to==='list'?(f.toList||[]):coachList();return n+who.filter(u=>!hrSub(f,u)).length},0);
 const docs7=S.hrsubs.filter(x=>x.at>Date.now()-7*864e5);
 const tile=(k,n,l,ic,warn)=>ok(k)?`<button class="card atile ${warn&&n?'hot':''}" data-t="${k}">${I(ic)}<b>${n}</b><span>${l}</span></button>`:'';
-const tiles=[tile('follow',fu,'Follow-ups to review','alert',1),tile('tasks',tks.length,'Tasks to do','check',0),tile('asess',cov.length,'Open cover requests','swap',1),tile('ahr',hrOut,'Forms not returned','clip',0),tile('ascores',drafts,'Scoresheet drafts','award',0)].filter(Boolean);
+const tiles=[tile('follow',fu,'Follow-ups to review','alert',1),tile('tasks',tks.length,'Tasks to do','check',0),tile('asess',cov.length,'Open cover requests','swap',1),tile('ahr',hrOut,'Forms not returned','clip',0),tile('ascores',drafts,'Scoresheet drafts','award',0),tile('payroll',(S.tsheets||[]).filter(x=>x.status==='submitted').length,'Timesheets to approve','timer',1)].filter(Boolean);
 const att=[];
 if(ok('follow')&&fu)att.push(`<div class="hrrow"><span>${I('alert')} <b>${fu} follow-up${fu>1?'s':''}</b> waiting — reports, roster removals or injury reports to approve</span><button class="btn sm" data-t="follow">Review</button></div>`);
 cov.filter(x=>x.date<=addD(TODAY,2)).forEach(x=>att.push(`<div class="hrrow"><span>${I('swap')} <b>${esc(x.group)}</b> ${x.date===TODAY?'<b style="color:var(--bad)">today</b>':nice(x.date)}${x.time?' · '+esc(x.time):''} — still needs cover (${esc(nm(x.coach))}${x.note?' · '+esc(x.note):''})</span>${ok('asess')?`<button class="btn ghost sm" data-a="ahGoSess" data-v="${x.date}">Open</button>`:''}</div>`));
@@ -1284,8 +1459,8 @@ XA.doAccRemove=async(b,u)=>{$('#dlg').close();if(!sb)return true;const {error}=a
 const superIds=()=>(S.aperms||[]).filter(x=>x.super).map(x=>x.u);
 const isSuper=()=>ROLE==='admin'&&(!superIds().length||superIds().includes(ME()));
 const myPerm=u=>(S.aperms||[]).find(x=>x.u===u);
-function admTabs(){if(ROLE!=='admin')return [];if(isSuper())return ADT;const p=myPerm(ME());const ok=(p&&p.tabs)||[];return ok.length?ADT.filter(([k])=>k==='ahub'||ok.includes(k)):[]}
-const GRANTABLE=()=>ADT.filter(([k])=>k!=='access'&&k!=='ahub');
+function admTabs(){if(ROLE!=='admin')return [];if(isSuper())return ADT;const p=myPerm(ME());const ok=(p&&p.tabs)||[];return ok.length?ADT.filter(([k])=>k==='ahub'||(k!=='payroll'&&k!=='access'&&ok.includes(k))):[]}
+const GRANTABLE=()=>ADT.filter(([k])=>k!=='access'&&k!=='ahub'&&k!=='payroll');
 V.access=()=>{if(!isSuper())return head('Admin Access','Only a super admin can change admin access.');
 const admins=PROFILES.filter(p=>p.role==='admin'&&p.active!==false).sort((a,b)=>nm(a.id).localeCompare(nm(b.id)));const boot=!superIds().length;
 return head('Admin Access','Super admins can see and manage everything. Admins only see the parts of the Admin section you tick for them.')+
@@ -2285,7 +2460,7 @@ XA.k8BriefMail=()=>{const s=k8();const body=$('#briefTxt').value;const href='mai
 /* ---------- admin → coach notices ---------- */
 Object.assign(P,{bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',award:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>'});
 Object.assign(P,{send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'});
-ADT.splice(2,0,['cnotice','Coach Notices','bell']);ADT.push(['ascores','Scoresheets','award']);ADT.push(['drive','Google Drive','folder']);ADT.unshift(['ahub','Admin Hub','star']);ADT.splice(3,0,['tasks','Admin Tasks','check']);ADT.push(['access','Admin Access','gear']);{const i=ADT.findIndex(x=>x[0]==='season');ADT.splice(i+1,0,['events','Events','star'])}
+ADT.splice(2,0,['cnotice','Coach Notices','bell']);ADT.push(['ascores','Scoresheets','award']);ADT.push(['drive','Google Drive','folder']);ADT.unshift(['ahub','Admin Hub','star']);ADT.splice(3,0,['tasks','Admin Tasks','check']);ADT.push(['access','Admin Access','gear']);{const i=ADT.findIndex(x=>x[0]==='hours');ADT.splice(i+1,0,['payroll','Payroll','pie'])}{const i=ADT.findIndex(x=>x[0]==='season');ADT.splice(i+1,0,['events','Events','star'])}
 Object.assign(P,{pin:'<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'});
 const alertFor=(x,u)=>x.to==='all'||(x.to==='list'&&(x.toList||[]).includes(u))||x.to==='coach:'+u||(String(x.to).startsWith('team:')&&teamCoaches(x.to.slice(5)).includes(u));
 const taskGone=x=>{if(!x.task&&!/^New admin task: /.test(x.t||''))return false;const t=x.task?S.atasks.find(z=>z.id===x.task):S.atasks.find(z=>'New admin task: '+z.title===x.t);return !t||t.done};

@@ -88,6 +88,39 @@ language sql stable security definer set search_path = public as $$
   select col in ('injuries','absences','hwdone') and d->>'athlete' = any(public.my_athletes())
 $$;
 
+-- Super admin: an admin marked super in Admin Access (or any admin while no super admin is set)
+create or replace function public.is_super() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() and (
+    not exists (select 1 from public.docs where collection = 'aperms' and data->>'super' = 'true')
+    or exists (select 1 from public.docs where collection = 'aperms' and data->>'super' = 'true' and data->>'u' = auth.uid()::text))
+$$;
+
+-- Payroll collections: only the staff member themselves and a super admin
+create or replace function public.pay_private(col text) returns boolean
+language sql immutable as $$
+  select col in ('paystaff','paydet','tsheets')
+$$;
+
+-- stage 'old' = the row being changed, 'new' = the row after the change
+create or replace function public.pay_write(col text, d jsonb, stage text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_super() or (public.is_staff() and d->>'u' = auth.uid()::text and (
+    col = 'paydet'
+    or (col = 'tsheets' and d->>'status' = any (case when stage = 'old' then array['submitted','rejected'] else array['submitted'] end))))
+$$;
+
+-- Everything else: admins, or staff for non-admin collections (HR uploads only their own)
+create or replace function public.docs_write(col text, d jsonb) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when col = 'aperms' then public.is_super()
+    else public.is_admin()
+      or (public.is_staff() and not public.admin_only(col) and (col <> 'hrsubs' or d->>'u' = auth.uid()::text))
+      or (public.my_role() = 'parent' and public.parent_can_write(col, d))
+  end
+$$;
+
 -- ───────────────────────── Policies: docs ─────────────────────────
 
 drop policy if exists docs_select on public.docs;
@@ -96,34 +129,20 @@ drop policy if exists docs_update on public.docs;
 drop policy if exists docs_delete on public.docs;
 
 create policy docs_select on public.docs for select to authenticated
-  using ( (public.is_staff() and (collection <> 'hrsubs' or public.is_admin() or data->>'u' = auth.uid()::text))
-          or (public.my_role() = 'parent' and public.parent_can_read(collection, id, data)) );
+  using ( case when public.pay_private(collection) then public.is_super() or (public.is_staff() and data->>'u' = auth.uid()::text)
+    else (public.is_staff() and (collection <> 'hrsubs' or public.is_admin() or data->>'u' = auth.uid()::text))
+          or (public.my_role() = 'parent' and public.parent_can_read(collection, id, data)) end );
 
 create policy docs_insert on public.docs for insert to authenticated
-  with check (
-    public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
-    or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
-  );
+  with check ( case when public.pay_private(collection) then public.pay_write(collection, data, 'new') else public.docs_write(collection, data) end );
 
 create policy docs_update on public.docs for update to authenticated
-  using (
-    public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
-    or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
-  )
-  with check (
-    public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
-    or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
-  );
+  using ( case when public.pay_private(collection) then public.pay_write(collection, data, 'old') else public.docs_write(collection, data) end )
+  with check ( case when public.pay_private(collection) then public.pay_write(collection, data, 'new') else public.docs_write(collection, data) end );
 
 create policy docs_delete on public.docs for delete to authenticated
-  using (
-    public.is_admin()
-    or (public.is_staff() and not public.admin_only(collection) and (collection <> 'hrsubs' or data->>'u' = auth.uid()::text))
-    or (public.my_role() = 'parent' and public.parent_can_write(collection, data))
-  );
+  using ( case when public.pay_private(collection) then public.is_super() or (collection = 'paydet' and data->>'u' = auth.uid()::text)
+    else public.docs_write(collection, data) end );
 
 -- Only an admin can approve an injury report, or change one that is already approved.
 create or replace function public.guard_incidents() returns trigger
@@ -194,12 +213,13 @@ drop policy if exists media_read on storage.objects;
 drop policy if exists media_write on storage.objects;
 drop policy if exists media_delete on storage.objects;
 
+-- Files under private/<user id>/ (pay documents) are only for that person and the super admin
 create policy media_read on storage.objects for select to authenticated
-  using ( bucket_id = 'media' );
+  using ( bucket_id = 'media' and (split_part(name, '/', 1) <> 'private' or split_part(name, '/', 2) = auth.uid()::text or public.is_super()) );
 create policy media_write on storage.objects for insert to authenticated
-  with check ( bucket_id = 'media' and public.is_staff() );
+  with check ( bucket_id = 'media' and public.is_staff() and (split_part(name, '/', 1) <> 'private' or split_part(name, '/', 2) = auth.uid()::text) );
 create policy media_delete on storage.objects for delete to authenticated
-  using ( bucket_id = 'media' and public.is_staff() );
+  using ( bucket_id = 'media' and public.is_staff() and (split_part(name, '/', 1) <> 'private' or split_part(name, '/', 2) = auth.uid()::text or public.is_super()) );
 
 -- Let logged-in users and the login function call the helper functions above.
 grant execute on all functions in schema public to authenticated, service_role;
