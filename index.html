@@ -1261,11 +1261,11 @@ XA.doTrialDel=(b,id)=>{$('#dlg').close();S.athletes=S.athletes.filter(x=>x.id!==
 /* ── Timesheets, pay details & payslips — fortnightly, Tuesday to Monday ── */
 const PAY0='2026-12-08';
 const dBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
-const perStart=d=>addD(PAY0,14*Math.max(0,Math.floor(dBetween(PAY0,d)/14)));
+const perStart=d=>addD(PAY0,14*Math.floor(dBetween(PAY0,d)/14));const PAYMIN=addD(PAY0,-14*26);
 const perEnd=s=>addD(s,13);
 const dShort=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 const perLbl=s=>dShort(s)+' – '+dShort(perEnd(s));
-const curPer=()=>perStart(TODAY<PAY0?PAY0:TODAY);
+const curPer=()=>perStart(TODAY);
 const payOf=u=>(S.paystaff||[]).find(x=>x.u===u);
 const onPay=u=>{const p=payOf(u);return !!(p&&p.on)};
 const detOf=u=>(S.paydet||[]).find(x=>x.u===u);
@@ -1311,7 +1311,7 @@ V.pay=()=>{const u=ME(),p=payOf(u),cs=curPer();let h=head('Timesheets & Pay','Yo
 const ck=payChecklist(u),miss=ck.filter(x=>!x[1]);
 if(!p||!p.on)h+=`<div class="card">${I('alert')} You’re not set up for timesheets yet — a super admin will add you. You can fill in your pay details below in the meantime.</div>`;
 else{if(miss.length)h+=`<div class="card" style="border-color:var(--pink)">${I('alert')} <b>Your pay details aren’t complete</b> — still needed: ${miss.map(x=>esc(x[0])).join(', ')}. <button class="linkb" data-a="pdEdit">Update pay details</button></div>`;
-const pers=[];for(let s=PAY0;s<=cs;s=addD(s,14))pers.push(s);
+const pers=[];for(let s=addD(PAY0,-14);s<=cs;s=addD(s,14))pers.push(s);(S.tsheets||[]).filter(t=>t.u===u&&t.start<addD(PAY0,-14)&&!pers.includes(t.start)).forEach(t=>pers.unshift(t.start));pers.sort();
 h+=pers.filter(s=>{const t=tsOf(u,s);return !t||t.status!=='approved'}).reverse().map(s=>{const t=tsOf(u,s),live=tsLines(u,s),useLive=!t||t.status==='rejected';const L=useLive?live:t.lines||[],m=sumM(L);const [st,cl]=tsStat(t);const ended=TODAY>=perEnd(s);const est=payCalc(u,m,TODAY);const changed=t&&t.status==='submitted'&&sumM(live)!==t.mins;
 return `<div class="card"><div class="ch"><h2 style="margin:0">${I('timer')} ${perLbl(s)}</h2><span class="chip ${cl}">${s===cs&&!t?'This fortnight':st}</span></div>
 ${t&&t.status==='rejected'&&t.rejNote?`<p style="margin:10px 0 0">${I('alert')} <b>Sent back:</b> ${esc(t.rejNote)}</p>`:''}
@@ -1383,7 +1383,7 @@ const staff=PROFILES.filter(p=>(p.role==='coach'||p.role==='admin')&&p.active!==
 const rows=on.map(p=>{const t=tsOf(p.id,s),L=!t||t.status==='rejected'?tsLines(p.id,s):t.lines||[],m=sumM(L);return {u:p.id,t,m,est:t&&t.slip?t.slip:payCalc(p.id,m,TODAY)}});
 const appr=rows.filter(r=>r.t&&r.t.status==='approved');const waiting=rows.filter(r=>r.t&&r.t.status==='submitted').length;
 return head('Payroll','Fortnightly timesheets (Tuesday to Monday). Approve a timesheet to create the payslip.')+
-`<div class="bar"><button class="btn ghost sm" data-a="prPer" data-v="${addD(s,-14)}" ${s<=PAY0?'disabled':''}>‹ Previous</button><b style="font-size:17px">${perLbl(s)}</b><button class="btn ghost sm" data-a="prPer" data-v="${addD(s,14)}" ${s>=cs?'disabled':''}>Next ›</button>${s===cs?'<span class="chip p">This fortnight</span>':''}${waiting?`<span class="chip warn">${waiting} waiting for approval</span>`:''}</div>
+`<div class="bar"><button class="btn ghost sm" data-a="prPer" data-v="${addD(s,-14)}" ${s<=PAYMIN?'disabled':''}>‹ Previous</button><b style="font-size:17px">${perLbl(s)}</b><button class="btn ghost sm" data-a="prPer" data-v="${addD(s,14)}" ${s>=cs?'disabled':''}>Next ›</button>${s===cs?'<span class="chip p">This fortnight</span>':''}${waiting?`<span class="chip warn">${waiting} waiting for approval</span>`:''}</div>
 <div class="card"><div style="overflow-x:auto"><table style="min-width:560px"><thead><tr><th style="text-align:left">Staff</th><th>Hours</th><th>Status</th><th style="text-align:right">Gross</th><th style="text-align:right">Net</th><th></th></tr></thead><tbody>
 ${rows.map(r=>{const [st,cl]=tsStat(r.t);return `<tr><td><b>${esc(nm(r.u))}</b>${payReady(r.u)?'':' <span class="chip warn" style="font-size:11.5px;white-space:nowrap">Details missing</span>'}</td><td style="text-align:center">${fmtH(r.m)}</td><td style="text-align:center"><span class="chip ${cl}">${st}${r.t&&r.t.slip&&r.t.slip.credit?' · credit':''}</span></td><td style="text-align:right">${money(r.est.gross)}</td><td style="text-align:right">${r.t&&r.t.slip?'<b>'+money(r.t.slip.net)+'</b>':'<span class="foot">≈ '+money(r.est.net)+'</span>'}</td><td style="text-align:right;white-space:nowrap">${r.t&&r.t.status==='approved'?`<button class="btn ghost sm" data-a="prSlip" data-id="${r.u}" data-v="${s}">${r.t.slip.credit?'Credit':'Payslip'}</button> <button class="linkb" data-a="prUnapp" data-id="${r.u}" data-v="${s}">Undo</button>`:`<button class="btn sm" data-a="prRev" data-id="${r.u}" data-v="${s}">Review</button>`}</td></tr>`}).join('')||'<tr><td colspan="6" class="foot">No one is on payroll yet — add staff below.</td></tr>'}
 </tbody>${appr.length?`<tfoot><tr><td colspan="3"><b>Approved (${appr.length})</b></td><td style="text-align:right"><b>${money(appr.reduce((a,r)=>a+r.t.slip.gross,0))}</b></td><td style="text-align:right"><b>${money(appr.reduce((a,r)=>a+r.t.slip.net,0))}</b></td><td></td></tr></tfoot>`:''}</table></div>
