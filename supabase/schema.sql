@@ -64,7 +64,7 @@ $$;
 -- Collections only an admin may change
 create or replace function public.admin_only(col text) returns boolean
 language sql immutable as $$
-  select col in ('config','templates','courses','docs','seasons','hrforms','aperms','atasks')
+  select col in ('config','templates','courses','docs','seasons','hrforms','aperms','atasks','stock','stocklog','uniforms','ukits')
 $$;
 
 -- What a parent may read
@@ -76,6 +76,7 @@ language sql stable security definer set search_path = public as $$
     when col = 'athletes' then rid = any(public.my_athletes())
     when col in ('injuries','absences','hwdone','awards','kudos') then d->>'athlete' = any(public.my_athletes())
     when col = 'incidents' then d->>'athlete' = any(public.my_athletes()) and d->>'status' = 'approved'
+    when col = 'uniforms' then d->>'a' = any(public.my_athletes())
     when col = 'scores' then (d->>'shared') = 'true' and exists (
       select 1 from public.docs x where x.collection = 'athletes' and x.id = any(public.my_athletes())
         and (coalesce(x.data->'classes','[]'::jsonb) ? (d->>'team') or x.data->>'level' = d->>'team'
