@@ -1222,7 +1222,7 @@ const tkWipUI=t=>{if(t.done)return '';const w=t.wip;const mine=w&&w.u===ME();ret
 /* ── Stock & Merchandise ── */
 const STCAT=['Uniform','Merchandise','Bows & accessories','Equipment','Other'];
 let stCat='All',stQ='';
-const stItems=()=>(S.stock||[]).filter(x=>!x.gone);const isUni=x=>x&&x.cat==='Uniform';const stLogUni=g=>(g.lines||[]).length&&(g.lines||[]).every(l=>isUni((S.stock||[]).find(y=>y.id===l.item)));let stForceCat=null;
+const stItems=()=>(S.stock||[]).filter(x=>!x.gone);const isUni=x=>x&&x.cat==='Uniform';const stLogUni=g=>(g.lines||[]).length&&(g.lines||[]).every(l=>isUni((S.stock||[]).find(y=>y.id===l.item)));let stForceCat=null,stAfter=null;
 const stUnits=it=>(it.vars||[]).reduce((t,v)=>t+(+v.qty||0),0);
 const stLow=it=>(it.vars||[]).filter(v=>(+v.qty||0)<=(+it.reorder||0));
 const stVarLbl=(it,v)=>esc(it.name)+(v&&v.size?' · '+esc(v.size):'');
@@ -1231,7 +1231,7 @@ const STT={in:['Received','ok'],out:['Sold / given out','p'],adj:['Adjustment','
 V.stock=()=>{const all=stItems().filter(x=>!isUni(x));const L=all.filter(x=>(stCat==='All'||x.cat===stCat)&&(!stQ||(x.name+' '+(x.sku||'')+' '+(x.supplier||'')).toLowerCase().includes(stQ.toLowerCase()))).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.name.localeCompare(b.name));
 const units=all.reduce((t,x)=>t+stUnits(x),0),cost=all.reduce((t,x)=>t+stUnits(x)*(+x.cost||0),0),retail=all.reduce((t,x)=>t+stUnits(x)*(+x.price||0),0),low=all.filter(x=>stLow(x).length);
 const lastTake=(S.stocklog||[]).filter(x=>x.type==='take'&&!stLogUni(x)).sort((a,b)=>b.at-a.at)[0];
-return head('Stock & Merch','Merchandise and equipment — what’s in stock, what’s sold, and stock takes. Uniforms have their own section under Athletes → Uniforms.')+
+return head('Stock & Merch','Merchandise and equipment — what’s in stock, what’s sold, and stock takes. Uniforms have their own section under Admin → Uniforms.')+
 `<div class="bar"><button class="btn" data-a="stItemNew">${I('plus')} Add item</button><button class="btn ghost" data-a="stTakeAll">${I('list')} Start stock take</button></div>
 <div class="tiles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0">
 <div class="card" style="margin:0"><span class="foot" style="font-style:normal">Items</span><br><b style="font-size:24px">${all.length}</b></div>
@@ -1275,7 +1275,7 @@ old.filter(o=>!vars.some(v=>v.id===o.id)&&(+o.qty||0)>0).forEach(o=>adj.push({it
 vars.forEach(v=>delete v._was);
 Object.assign(x,{name:g('n'),photo,cat:g('cat'),sku:g('sku'),cost:+f.get('cost')||0,price:+f.get('price')||0,reorder:Math.max(0,+f.get('ro')||0),supplier:g('sup'),notes:g('notes'),vars,editedAt:Date.now()});
 if(ins.length)stLog('in',ins,'Opening stock');if(adj.length)stLog('adj',adj,'Edited on the item');
-save();toast('Saved');if(stFromTake){XA.stTake()}else{$('#dlg').close();render()}};return true};
+save();toast('Saved');if(stFromTake){XA.stTake()}else if(stAfter){const f=stAfter;stAfter=null;render();XA[f]({dataset:{}},x.id)}else{$('#dlg').close();render()}};return true};
 XA.stDel=(b,id)=>{confirmBox('Remove this item from stock? Its history is kept.','doStDel',id);return true};
 XA.doStDel=(b,id)=>{const x=(S.stock||[]).find(y=>y.id===id);$('#dlg').close();if(x){x.gone=true;x.goneAt=Date.now()}save();toast('Item removed')};
 XA.stMove=(b,id)=>{const it=(S.stock||[]).find(x=>x.id===id);if(!it)return true;
@@ -1330,7 +1330,7 @@ XA.uNewItem=()=>{stFromTake=null;stForceCat='Uniform';XA.stItem({dataset:{}},'')
 XA.uEditItem=(b,id)=>{stFromTake=null;stForceCat='Uniform';XA.stItem(b,id);return true};
 XA.uTake=()=>{stTakeCat='Uniform';stDraft={};XA.stTake();return true};
 const uRow=()=>{const its=uItems();return `<div class="hrow urow" style="gap:8px;flex-wrap:wrap"><select class="uIt" style="flex:2;min-width:150px"><option value="">Choose item…</option>${its.map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select><select class="uSz" style="flex:1;min-width:120px"><option value="">Size…</option></select><button type="button" class="linkb" onclick="this.closest('.urow').remove()">Remove</button></div>`};
-XA.uIssue=(b,id)=>{if(!isAdmin)return true;const its=uItems();if(!its.length){toast(isAdmin?'Add your uniform items first (Add uniform item)':'An admin needs to add the uniform items first');return true}
+XA.uIssue=(b,id)=>{if(!isAdmin)return true;const its=uItems();if(!its.length){toast('Add your uniform items first — tap Add uniform item');return true}
 const vt=S.levels||[];const as=S.athletes.filter(a=>cls(a).some(c=>vt.includes(c))||a.id===id).sort((a,b)=>a.name.localeCompare(b.name));
 $('#dlgBody').innerHTML=`<h2>Give out uniform</h2><form class="form" id="uiF"><label>Athlete *<select name="a" required><option value="">Choose…</option>${as.map(a=>`<option value="${a.id}" ${a.id===id?'selected':''}>${esc(a.name)} — ${cls(a).map(esc).join(', ')}</option>`).join('')}</select></label>
 <div class="sec">Items</div><div id="uRows">${uRow()}</div><button type="button" class="btn ghost sm" id="uAdd">${I('plus')} Another item</button>
@@ -1372,17 +1372,18 @@ const rows=as.map(a=>{const needs=ukNeeds(a).filter(n=>n.cls===ukCls||(n.scope!=
 const full=rows.filter(r=>r.needs.length&&r.done===r.needs.length).length;const show=ukTodo?rows.filter(r=>r.done<r.needs.length):rows;
 return (`<div class="chips" style="margin-bottom:12px">${L.map(l=>{const k=ukKit(l).length;return `<button class="chip ${l===ukCls?'on':''}" data-a="ukCls" data-v="${esc(l)}">${esc(l)}${k?'':' ·  no kit'}</button>`}).join('')}</div>
 <div class="card"><div class="ch"><h2 style="margin:0">${esc(ukCls)} kit</h2><button class="btn ghost sm" data-a="ukAdd">${I('plus')} Add item</button></div>
-${kit.length?kit.map((r,i)=>`<div class="hrow"><span><b>${esc(ukItemName(r.item))}</b> <span class="chip ${r.scope==='team'?'p':''}" style="font-size:12.5px">${r.scope==='team'?'One per team':'One per athlete — shared across teams'}</span></span><span><button class="linkb" data-a="ukScope" data-v="${i}">Change</button> <button class="linkb" data-a="ukRm" data-v="${i}">Remove</button></span></div>`).join(''):`<p class="foot" style="font-style:normal">No kit set for ${esc(ukCls)} yet. Add the items this class wears — e.g. <b>Main uniform</b> (one per athlete, shared across teams) and <b>${esc(ukCls)} bow</b> (one per team).${its.length?'':' First add your uniform items in Athletes → Uniforms.'}</p>`}</div>
+${kit.length?kit.map((r,i)=>`<div class="hrow"><span><b>${esc(ukItemName(r.item))}</b> <span class="chip ${r.scope==='team'?'p':''}" style="font-size:12.5px">${r.scope==='team'?'One per team':'One per athlete — shared across teams'}</span></span><span><button class="linkb" data-a="ukScope" data-v="${i}">Change</button> <button class="linkb" data-a="ukRm" data-v="${i}">Remove</button></span></div>`).join(''):`<p class="foot" style="font-style:normal">No kit set for ${esc(ukCls)} yet. Add the items this class wears — e.g. <b>Main uniform</b> (one per athlete, shared across teams) and <b>${esc(ukCls)} bow</b> (one per team).${its.length?'':' Tap <b>Add item</b> to create your first uniform item with a photo, sizes and quantities.'}</p>`}</div>
 ${kit.length?`<div class="bar" style="margin-top:16px"><b style="font-size:17px">${full} of ${as.length} athletes complete</b><label class="chk" style="display:flex;gap:6px;align-items:center;margin-left:auto"><input type="checkbox" id="ukTodo" ${ukTodo?'checked':''} style="width:auto"> Only show who’s missing something</label></div>
 ${show.map(({a,needs,done})=>`<div class="card" style="padding:12px 16px;${needs.length&&done===needs.length?'border-color:var(--good,#2e7d32)':''}"><div class="ch"><div><b style="font-size:17px">${esc(a.name)}</b> <span class="foot" style="font-style:normal">${cls(a).map(esc).join(' · ')}</span></div><span class="foot" style="font-style:normal">${done}/${needs.length}</span></div>
 <div class="chips" style="margin-top:8px">${needs.map(n=>{const h=ukHas(a,n);const lab=esc(ukItemName(n.item))+(n.scope==='team'?' ('+esc(n.cls)+')':'');return h?`<button class="chip ok" data-a="ukDone" data-id="${h.id}" style="font-size:14px">✓ ${lab}${h.size?' · '+esc(h.size):''}${n.scope!=='team'&&cls(a).length>1?' <span class="foot">· shared</span>':''}</button>`:`<button class="chip" data-a="ukGive" data-id="${a.id}" data-v="${n.item}" data-c="${esc(n.scope==='team'?n.cls:'')}" style="font-size:14px;border:1.5px dashed var(--line)">☐ ${lab}</button>`}).join('')}</div></div>`).join('')||'<div class="card empty">Everyone in this class has their full uniform.</div>'}`:''}`)};
 document.addEventListener('change',e=>{if(e.target.id==='ukTodo'){ukTodo=e.target.checked;render()}});
 XA.ukCls=b=>{ukCls=b.dataset.v};
 const ukSet=(l,items)=>{let k=(S.ukits||[]).find(x=>x.cls===l);if(!k){k={id:uid(),cls:l,items:[]};S.ukits.push(k)}k.items=items;k.at=Date.now();k.by=ME()};
-XA.ukAdd=()=>{const its=uItems();if(!its.length){toast('Add your uniform items first in Athletes → Uniforms');return true}const kit=ukKit(ukCls);
-$('#dlgBody').innerHTML=`<h2>Add to ${esc(ukCls)} kit</h2><form class="form" id="ukF"><label>Uniform item<select name="it" required><option value="">Choose…</option>${its.filter(it=>!kit.some(r=>r.item===it.id)).map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></label>
+XA.ukNewItem=()=>{stFromTake=null;stForceCat='Uniform';stAfter='ukAdd';XA.stItem({dataset:{}},'');return true};
+XA.ukAdd=(b,newId)=>{const its=uItems();if(!its.length)return XA.ukNewItem();const kit=ukKit(ukCls);
+$('#dlgBody').innerHTML=`<h2>Add to ${esc(ukCls)} kit</h2><form class="form" id="ukF"><label>Uniform item<select name="it" required><option value="">Choose…</option>${its.filter(it=>!kit.some(r=>r.item===it.id)).map(it=>`<option value="${it.id}" ${it.id===newId?'selected':''}>${esc(it.name)}</option>`).join('')}</select></label><button type="button" class="btn ghost sm" data-a="ukNewItem" style="align-self:flex-start">${I('cam')} Create a new uniform item (photo, name, sizes)</button>
 <label>How many does an athlete need?<select name="sc"><option value="once">One per athlete — shared across all their teams (e.g. main uniform)</option><option value="team">One per team — e.g. a different bow for each team</option></select></label>
-<div class="bar"><button class="btn">${I('check')} Add</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;$('#dlg').showModal();
+<div class="bar"><button class="btn">${I('check')} Add</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`;if(!$('#dlg').open)$('#dlg').showModal();
 $('#ukF').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);if(!f.get('it'))return toast('Choose an item');ukSet(ukCls,[...kit,{item:f.get('it'),scope:f.get('sc')}]);$('#dlg').close();save();render()};return true};
 XA.ukScope=b=>{const kit=ukKit(ukCls).map(r=>({...r}));const r=kit[+b.dataset.v];if(r){r.scope=r.scope==='team'?'once':'team';ukSet(ukCls,kit);save()}};
 XA.ukRm=b=>{const kit=ukKit(ukCls).filter((_,i)=>i!==+b.dataset.v);ukSet(ukCls,kit);save()};
