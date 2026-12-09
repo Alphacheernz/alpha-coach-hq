@@ -232,3 +232,14 @@ create table if not exists public.app_private (k text primary key, v text);
 alter table public.app_private enable row level security;
 revoke all on public.app_private from anon, authenticated;
 grant all on public.app_private to service_role;
+
+-- ───────────────────────── Optional: check website (Squarespace) sales every 15 minutes ─────────────────────────
+-- Needs the squarespace-sync Edge Function deployed with the SQUARESPACE_API_KEY secret.
+-- In the Supabase dashboard: Integrations → Cron (enable pg_cron) and Database → Extensions → pg_net, then run:
+--
+-- select cron.schedule('squarespace-sync', '*/15 * * * *', $$
+--   select net.http_post(
+--     url := 'https://fzwdsxhvsicnzutnwkob.supabase.co/functions/v1/squarespace-sync',
+--     headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer <SERVICE_ROLE_KEY>'),
+--     body := '{"action":"sync"}'::jsonb)
+-- $$);
