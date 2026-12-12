@@ -52,11 +52,17 @@ Deno.serve(async (req) => {
   const aths = new Map<string, Rec>((ath || []).map((d) => [d.id, d.data as Rec]));
   const changedRec = new Set<string>(), changedAth = new Set<string>();
   let added = 0, updated = 0;
+  const removed: string[] = [];
 
   for (const r of rows) {
     const code = t(r.code);
     let x = recs.get(code);
     const before = JSON.stringify(x || null);
+    if (!x) {
+      // someone added in the app before they signed up ("hq-…" record): carry their record over to the sign-up code
+      const old = [...recs.values()].find((y) => String(y.id).startsWith("hq-") && norm(y.name) === norm(r.name));
+      if (old) { recs.delete(old.id); removed.push(old.id); x = { ...old, id: code, syncNote: "" }; recs.set(code, x); changedRec.add(code); }
+    }
     if (!x) {
       x = { id: code, name: t(r.name), status: "Not started", hq: "" };
       const m = [...aths.values()].find((a) => norm(a.name) === norm(r.name));
@@ -84,6 +90,10 @@ Deno.serve(async (req) => {
 
   const ups = [...changedRec].map((id) => ({ collection: "presults", id, data: recs.get(id) }))
     .concat([...changedAth].map((id) => ({ collection: "athletes", id, data: aths.get(id) })));
+  for (const id of removed) {
+    const { error } = await admin.from("docs").delete().match({ collection: "presults", id });
+    if (error) return json({ error: error.message }, 500);
+  }
   for (let i = 0; i < ups.length; i += 200) {
     const { error } = await admin.from("docs").upsert(ups.slice(i, i + 200));
     if (error) return json({ error: error.message }, 500);
