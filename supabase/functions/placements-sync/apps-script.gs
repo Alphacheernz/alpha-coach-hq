@@ -1,0 +1,54 @@
+/**
+ * Alpha Coach HQ — nightly placements sync (Google Apps Script)
+ * Lives in the "2027 Alpha Cheer Signup form (Responses)" sheet: Extensions → Apps Script → add a file → paste.
+ *
+ * One-time setup:
+ *  1. Project Settings (cog) → Script properties → add
+ *       SYNC_URL    https://<your-project>.supabase.co/functions/v1/placements-sync
+ *       SYNC_TOKEN  the same value as the PLACEMENTS_SYNC_TOKEN secret in Supabase
+ *  2. Run  installPlacementsSync  once (it asks for permission) — it runs  syncPlacements  every night ~8–9pm.
+ *     You can also run  syncPlacements  by hand any time.
+ *
+ * What it does: sends every row of the Placements tab to the app, then copies teams that are marked
+ * final in the app into Tumble Placement / Placement Team 1 / Placement Team 2 — but ONLY on rows where
+ * "Link Emailed" is empty. It never emails anyone; invites are still sent from the sheet's own menu.
+ */
+function syncPlacements() {
+  var props = PropertiesService.getScriptProperties();
+  var url = props.getProperty('SYNC_URL'), token = props.getProperty('SYNC_TOKEN');
+  if (!url || !token) throw new Error('Add SYNC_URL and SYNC_TOKEN in Project Settings → Script properties');
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Placements');
+  var vals = sh.getDataRange().getDisplayValues();
+  var head = vals[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var col = function (name) { return head.indexOf(name.toLowerCase()); };
+  var C = { code: col('Code'), name: col('Athlete Name'), dob: col('Date of Birth'), cg: col('Caregiver Name'),
+    email: col('Caregiver Email'), phone: col('Contact Number'), tumble: col('Tumble Placement'),
+    team1: col('Placement Team 1'), team2: col('Placement Team 2'), emailed: col('Link Emailed'),
+    status: col('Status'), dateAccepted: col('Date Accepted'), accepted: col('Accepted Placements') };
+  if (C.code < 0 || C.name < 0 || C.emailed < 0) throw new Error('Placements tab is missing Code, Athlete Name or Link Emailed');
+  var rows = [], rowOf = {};
+  for (var i = 1; i < vals.length; i++) {
+    var o = {};
+    for (var k in C) o[k] = C[k] >= 0 ? String(vals[i][C[k]] || '').trim() : '';
+    if (!o.code) continue;
+    rows.push(o); rowOf[o.code] = i + 1;
+  }
+  var res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json',
+    headers: { 'x-sync-token': token }, payload: JSON.stringify({ rows: rows }), muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('App said ' + res.getResponseCode() + ': ' + res.getContentText());
+  var out = JSON.parse(res.getContentText()), wrote = 0;
+  (out.write || []).forEach(function (w) {
+    var r = rowOf[w.code]; if (!r) return;
+    if (String(sh.getRange(r, C.emailed + 1).getDisplayValue()).trim()) return; // emailed since — leave it alone
+    if (C.tumble >= 0) sh.getRange(r, C.tumble + 1).setValue(w.tumble);
+    if (C.team1 >= 0) sh.getRange(r, C.team1 + 1).setValue(w.team1);
+    if (C.team2 >= 0) sh.getRange(r, C.team2 + 1).setValue(w.team2);
+    wrote++;
+  });
+  console.log('Added ' + out.added + ', updated ' + out.updated + ', profiles ' + out.profiles + ', teams copied to sheet ' + wrote);
+}
+
+function installPlacementsSync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncPlacements') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('syncPlacements').timeBased().everyDays(1).atHour(20).inTimezone('Pacific/Auckland').create();
+}

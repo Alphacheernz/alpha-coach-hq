@@ -64,7 +64,7 @@ $$;
 -- Collections only an admin may change
 create or replace function public.admin_only(col text) returns boolean
 language sql immutable as $$
-  select col in ('config','templates','courses','docs','seasons','hrforms','aperms','atasks','stock','stocklog','uniforms','ukits')
+  select col in ('config','templates','courses','docs','seasons','hrforms','aperms','atasks','stock','stocklog','uniforms','ukits','presults')
 $$;
 
 -- What a parent may read
@@ -133,7 +133,7 @@ drop policy if exists docs_delete on public.docs;
 
 create policy docs_select on public.docs for select to authenticated
   using ( case when public.pay_private(collection) then public.is_super() or (public.is_staff() and data->>'u' = auth.uid()::text)
-    else (public.is_staff() and (collection <> 'hrsubs' or public.is_admin() or data->>'u' = auth.uid()::text))
+    else (public.is_staff() and (collection not in ('hrsubs','presults') or public.is_admin() or data->>'u' = auth.uid()::text))
           or (public.my_role() = 'parent' and public.parent_can_read(collection, id, data)) end );
 
 create policy docs_insert on public.docs for insert to authenticated
