@@ -1,3 +1,6 @@
+var SHEET_ID = '12XuihyGxss8zciG30y0HB78nvhHRmLU8R8wsF4TsCKc';
+var SYNC_URL = 'https://fzwdsxhvsicnzutnwkob.supabase.co/functions/v1/placements-sync';
+var SYNC_TOKEN = '__TOKEN__';
 /**
  * Alpha Coach HQ — nightly placements sync (Google Apps Script)
  * Lives in the "2027 Alpha Cheer Signup form (Responses)" sheet: Extensions → Apps Script → add a file → paste.
@@ -15,9 +18,9 @@
  */
 function syncPlacements() {
   var props = PropertiesService.getScriptProperties();
-  var url = props.getProperty('SYNC_URL'), token = props.getProperty('SYNC_TOKEN');
+  var url = props.getProperty('SYNC_URL') || SYNC_URL, token = props.getProperty('SYNC_TOKEN') || SYNC_TOKEN;
   if (!url || !token) throw new Error('Add SYNC_URL and SYNC_TOKEN in Project Settings → Script properties');
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Placements');
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Placements');
   var vals = sh.getDataRange().getDisplayValues();
   var head = vals[0].map(function (h) { return String(h).trim().toLowerCase(); });
   var col = function (name) { return head.indexOf(name.toLowerCase()); };
@@ -34,7 +37,7 @@ function syncPlacements() {
     rows.push(o); rowOf[o.code] = i + 1;
   }
   // skills etc. from the sign-up form, matched by athlete name
-  var fr = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Form Responses 1');
+  var fr = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Form Responses 1');
   if (fr) {
     var fv = fr.getDataRange().getDisplayValues(), fh = fv[0].map(function (h) { return String(h).toLowerCase(); });
     var fc = function (re) { for (var j = 0; j < fh.length; j++) if (re.test(fh[j])) return j; return -1; };
