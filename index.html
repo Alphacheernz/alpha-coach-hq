@@ -773,7 +773,7 @@ return head("This Week's Look",'The whole week side by side, with term weeks and
 ${kdChips(d)}${plansFor(d).map(p=>`<div class="mini"><b>${esc(p.title)}</b><br><span style="color:var(--mute)">${esc(p.event)} · ${p.levels.map(esc).join(', ')}</span><br><button data-a="copyP" data-id="${p.id}">Copy to…</button></div>`).join('')}
 ${S.notes[d]?'<div class="mini" style="color:var(--pink)">Practice note saved</div>':''}</div>`).join('')}</div>`};
 
-const SL=()=>Object.keys(S.skillLevels||{});const allSkills=()=>SL().flatMap(l=>S.skillLevels[l]);const clsLvl=c=>(S.classSkill||{})[c]||SL()[0];let progLvl={};
+const lvRank=l=>{const m=String(l).match(/(\d+)\s*([A-Za-z+]*)/);return m?+m[1]+({N:.1,E:.2}[m[2].toUpperCase()]||.5):99};const SL=()=>Object.keys(S.skillLevels||{}).sort((a,b)=>lvRank(a)-lvRank(b));const allSkills=()=>SL().flatMap(l=>S.skillLevels[l]);const clsLvl=c=>(S.classSkill||{})[c]||SL()[0];let progLvl={};
 const PCT=[0,25,50,75,100];const PLAB={0:'—',25:'Assisted',50:'Needs work',75:'Can do',100:'Competent'};const plab=v=>PLAB[v]||(v>=100?'Competent':v>=75?'Can do':v>=50?'Needs work':v>0?'Assisted':'—');const snap=v=>v>=100?100:v>=75?75:v>=50?50:v>0?25:0;
 V.progress=()=>{const teams=viewTeams().map(l=>({l,as:S.athletes.filter(a=>inC(a,l)).sort((a,b)=>a.name.localeCompare(b.name)),sl:progLvl[l]||clsLvl(l)})).map(t=>({...t,sk:(S.skillLevels||{})[t.sl]||[]})).filter(t=>t.as.length);
 return head('Tumble Skill Progress','Grouped by class, with skills by level. Each class opens on its own skill level — tap another level to see it. Assisted → Needs work → Can do → Competent.')+
@@ -2226,7 +2226,7 @@ const prAccepted=x=>/^accept/i.test(x.accStatus||'');
 /* What goes on the athlete profile. Parents can read their child's profile, so teams only go on once the family has accepted,
    and coach comments stay here in Placement Results (admin only). */
 const lvNum=l=>+(String(l).match(/\d+/)||[0])[0];
-const profTumble=a=>{if(!a)return null;const P=a.progress||{},L=S.skillLevels||{};const out=[];Object.keys(L).reverse().forEach(l=>{const sk=L[l]||[];if(!sk.length)return;const ok=sk.filter(k=>(+P[k]||0)>=75);if(!ok.length)return;out.push(ok.length===sk.length?{l,done:true}:{l,ok:ok.slice().reverse()})});return out.length?out:null};
+const profTumble=a=>{if(!a)return null;const P=a.progress||{},L=S.skillLevels||{};const out=[];SL().slice().reverse().forEach(l=>{const sk=L[l]||[];if(!sk.length)return;const ok=sk.filter(k=>(+P[k]||0)>=75);if(!ok.length)return;out.push(ok.length===sk.length?{l,done:true}:{l,ok:ok.slice().reverse()})});return out.length?out:null};
 const profTumbleBox=(x,force)=>{if(!force&&x.form&&x.form.tumble)return '';const t=profTumble(prAth(x.hq));if(!t)return '';return `<div class="fbox"><p class="lbl2" style="margin:0 0 4px">🤸 From their HQ tumble skill list (Can do or Competent)</p>${t.map(o=>`<div class="frow"><span>${esc(o.l)}</span><span>${o.done?`<b>${esc(o.l)} complete</b>`:o.ok.map(esc).join(', ')}</span></div>`).join('')}</div>`};
 function prProfileData(x){const comp=[...PR_ST,...PR_RT,...PR_JP].map(([,s])=>s).filter(s=>[x.st,x.rt,x.jp].some(o=>((o||{})[s]||{}).r==='Competent'));const acc=prAccepted(x);
 return {best:x.best||'',stuntLvl:x.stuntLvl||'',positions:x.stPos||[],competent:comp,num:x.num||'',status:acc?'Accepted':(x.accStatus||''),accepted:acc?(x.accTeams||''):'',team1:acc?x.team1||'':'',team2:acc?x.team2||'':'',tumble:acc?x.tumble||'':'',nt:acc?!!x.nt:false,date:TODAY}}
