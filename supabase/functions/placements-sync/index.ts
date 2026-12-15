@@ -24,7 +24,8 @@ const admin = createClient(SB_URL, SERVICE, { auth: { persistSession: false } })
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
 type Row = { code?: string; name?: string; dob?: string; cg?: string; email?: string; phone?: string;
-  tumble?: string; team1?: string; team2?: string; emailed?: string; status?: string; dateAccepted?: string; accepted?: string };
+  tumble?: string; team1?: string; team2?: string; emailed?: string; status?: string; dateAccepted?: string; accepted?: string;
+  form?: { level?: string; exp?: string; pos?: string; flyer?: string; tumble?: string } };
 type Rec = Record<string, any>;
 
 const norm = (s: unknown) => String(s || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z]/g, "");
@@ -72,7 +73,11 @@ Deno.serve(async (req) => {
     for (const [k, v] of [["dob", r.dob], ["cg", r.cg], ["email", r.email], ["phone", r.phone]] as const) if (t(v)) x[k] = t(v);
     // teams only come from the sheet for a brand-new athlete; after that the app is in charge of them
     if (before === "null") for (const k of ["tumble", "team1", "team2"] as const) if (t(r[k])) x[k] = t(r[k]);
-    if (t(r.status)) x.accStatus = t(r.status);
+    if (r.form && (r.form.tumble || r.form.pos || r.form.level || r.form.exp || r.form.flyer)) {
+      const f = { level: t(r.form.level), exp: t(r.form.exp), pos: t(r.form.pos), flyer: t(r.form.flyer), tumble: t(r.form.tumble) };
+      if (JSON.stringify(f) !== JSON.stringify(x.form || null)) x.form = f;
+    }
+    if (/^accept|^declin/i.test(t(r.status))) x.accStatus = t(r.status);
     if (t(r.dateAccepted)) x.accDate = t(r.dateAccepted);
     if (t(r.accepted)) x.accTeams = t(r.accepted);
     if (t(r.emailed)) x.syncNote = "Invite emailed " + t(r.emailed);
@@ -80,6 +85,7 @@ Deno.serve(async (req) => {
 
     // keep the athlete profile's placement in step (a team shows to the family only once accepted)
     const a = x.hq && aths.get(x.hq);
+    if (a && x.form && JSON.stringify(a.form27 || null) !== JSON.stringify(x.form)) { a.form27 = x.form; changedAth.add(a.id); }
     if (a && a.placement2027) {
       const acc = accepted(x);
       const n = { ...a.placement2027, status: acc ? "Accepted" : (x.accStatus || ""), accepted: acc ? (x.accTeams || "") : "",

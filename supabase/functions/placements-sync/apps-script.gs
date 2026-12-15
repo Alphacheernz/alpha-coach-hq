@@ -33,6 +33,21 @@ function syncPlacements() {
     if (!o.code) continue;
     rows.push(o); rowOf[o.code] = i + 1;
   }
+  // skills etc. from the sign-up form, matched by athlete name
+  var fr = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Form Responses 1');
+  if (fr) {
+    var fv = fr.getDataRange().getDisplayValues(), fh = fv[0].map(function (h) { return String(h).toLowerCase(); });
+    var fc = function (re) { for (var j = 0; j < fh.length; j++) if (re.test(fh[j])) return j; return -1; };
+    var F = { name: fc(/athletes? name/), level: fc(/what level/), exp: fc(/previous experience/), pos: fc(/stunting position/), flyer: fc(/flyers only/), tumble: fc(/tumble skills/) };
+    var norm = function (s) { return String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z]/g, ''); };
+    var byName = {};
+    for (var i2 = 1; i2 < fv.length; i2++) {
+      var nmv = norm(fv[i2][F.name]); if (!nmv) continue;
+      var o2 = byName[nmv] || (byName[nmv] = { level: '', exp: '', pos: '', flyer: '', tumble: '' });
+      ['level', 'exp', 'pos', 'flyer', 'tumble'].forEach(function (k) { var v = F[k] >= 0 ? String(fv[i2][F[k]] || '').trim() : ''; if (v && !o2[k]) o2[k] = v; });
+    }
+    rows.forEach(function (r) { var f = byName[norm(r.name)]; if (f) r.form = f; });
+  }
   var res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json',
     headers: { 'x-sync-token': token }, payload: JSON.stringify({ rows: rows }), muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('App said ' + res.getResponseCode() + ': ' + res.getContentText());
