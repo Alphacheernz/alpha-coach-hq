@@ -3294,7 +3294,7 @@ ADT.splice(2,0,['cnotice','Coach Notices','bell']);ADT.push(['ascores','Scoreshe
 Object.assign(P,{pin:'<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'});
 const alertFor=(x,u)=>x.to==='all'||(x.to==='list'&&(x.toList||[]).includes(u))||x.to==='coach:'+u||(String(x.to).startsWith('team:')&&teamCoaches(x.to.slice(5)).includes(u));
 const taskGone=x=>{if(!x.task&&!/^New admin task: /.test(x.t||''))return false;const t=x.task?S.atasks.find(z=>z.id===x.task):S.atasks.find(z=>'New admin task: '+z.title===x.t);return !t||t.done};
-const myAlerts=()=>S.alerts.filter(x=>(x.by!==ME()||x.kind==='award')&&alertFor(x,ME())&&!taskGone(x)).sort((a,b)=>(b.at||0)-(a.at||0));
+const myAlerts=()=>S.alerts.filter(x=>(x.by!==ME()||x.kind==='award'||((!x.kind||x.kind==='notice')&&x.keep))&&alertFor(x,ME())&&!taskGone(x)).sort((a,b)=>(b.at||0)-(a.at||0));
 const unreadAlerts=()=>myAlerts().filter(x=>!(x.ack||{})[ME()]);
 const hubAlerts=()=>myAlerts().filter(x=>!(x.ack||{})[ME()]||(x.keep&&x.due&&x.due>=TODAY));
 const toLabel=t=>t==='all'?'All coaches':String(t).startsWith('team:')?'Coaches of '+t.slice(5):'Just '+nm(String(t).slice(6));
