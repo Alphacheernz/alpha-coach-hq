@@ -38,11 +38,82 @@ function safeEqual(a: string, b: string) {
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0;
 }
 
+// ── video comments: the app's "Scan videos for comments" button queues a request; the Apps Script reads the
+//    Drive comments on that athlete's assessment videos and sends them here; Gemini sorts them into the form's note boxes ──
+type VC = { file?: string; text?: string; quote?: string; by?: string; at?: string };
+async function scanQueue() {
+  const { data, error } = await admin.from("docs").select("id,data").eq("collection", "presults");
+  if (error) return json({ error: error.message }, 500);
+  const q = (data || []).map((d) => d.data as Rec).filter((x) => x.scanReq && !x.removed && (!x.scanAt || x.scanAt < x.scanReq))
+    .map((x) => ({ id: x.id, name: x.name, folder: x.folder || "" }));
+  return json({ ok: true, queue: q });
+}
+const SECS = ["st", "rt", "jp", "stunt", "dance", "general"] as const;
+async function sortComments(cs: VC[]) {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  const lines = cs.map((c) => `- (${c.file || "video"}) ${c.text}${c.quote ? " [about: " + c.quote + "]" : ""}`).join("\n");
+  const fallback = { general: cs.map((c) => c.text).join("\n") } as Record<string, string>;
+  if (!key || !lines) return fallback;
+  const prompt = `You help a cheerleading coach fill in an athlete assessment sheet. Below are the coach's comments left on the athlete's assessment videos. Sort them into these sections and tidy each into short, clear coaching notes (keep the coach's meaning and wording, no new opinions, no names of other athletes):
+st = standing tumbling, rt = running tumbling, jp = jumps, stunt = stunting, dance = dance/choreography/performance, general = anything else or overall comments.
+Return JSON only: {"st":"","rt":"","jp":"","stunt":"","dance":"","general":""}. The coach labels comments with codes: a comment starting with "ST" is standing tumbling, "RT" is running tumbling (strip the code from the note). Unlabelled comments: decide from the content. Leave a section "" if nothing fits.
+Comments:\n${lines}`;
+  for (const model of [Deno.env.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean) as string[]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } }),
+    });
+    if (r.status === 404) continue;
+    if (!r.ok) return fallback;
+    const out = await r.json().catch(() => ({}));
+    const text = (out?.candidates?.[0]?.content?.parts || []).filter((p: any) => p.text && !p.thought).map((p: any) => p.text).join("");
+    try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch { return fallback; }
+  }
+  return fallback;
+}
+async function scanResult(id: string, cs: VC[]) {
+  if (!id) return json({ error: "Missing id" }, 400);
+  const { data } = await admin.from("docs").select("data").eq("collection", "presults").eq("id", id).single();
+  if (!data) return json({ error: "Not found" }, 404);
+  const x = data.data as Rec;
+  const clean = cs.map((c) => ({ file: t(c.file), text: t(c.text).slice(0, 2000), quote: t(c.quote).slice(0, 300), by: t(c.by), at: t(c.at) })).filter((c) => c.text);
+  x.vcomments = clean;
+  x.scanAt = Date.now();
+  if (clean.length) {
+    const sorted = await sortComments(clean) as Record<string, string>;
+    const notes = { ...(x.notes || {}) } as Record<string, string>;
+    const prev = (x.vauto || {}) as Record<string, string>;
+    const auto: Record<string, string> = {};
+    for (const k of SECS) {
+      const v = t(sorted[k]);
+      if (!v) continue;
+      auto[k] = v;
+      if (k === "general") {
+        if (!t(x.comments) || t(x.comments) === t(prev.general)) x.comments = v;
+        else if (!t(x.comments).includes(v)) x.comments = t(x.comments) + "\n\nFrom video comments: " + v;
+        continue;
+      }
+      const cur = t(notes[k]);
+      if (!cur || cur === t(prev[k])) notes[k] = v;
+      else if (!cur.includes(v)) notes[k] = cur + "\n\nFrom video comments: " + v;
+    }
+    x.notes = notes;
+    x.vauto = auto;
+    if (!x.status || x.status === "Not started") x.status = "In progress";
+  }
+  x.at = Date.now();
+  const { error } = await admin.from("docs").upsert({ collection: "presults", id, data: x });
+  if (error) return json({ error: error.message }, 500);
+  return json({ ok: true, comments: clean.length });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!TOKEN || !safeEqual(req.headers.get("x-sync-token") || "", TOKEN)) return json({ error: "Not allowed" }, 401);
-  let body: { rows?: Row[] };
+  let body: { rows?: Row[]; action?: string; id?: string; comments?: VC[] };
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  if (body.action === "scanQueue") return scanQueue();
+  if (body.action === "scanResult") return scanResult(String(body.id || ""), Array.isArray(body.comments) ? body.comments : []);
   const rows = (Array.isArray(body.rows) ? body.rows : []).filter((r) => t(r.code) && t(r.name) && !isTest(r));
 
   const { data: pr, error: e1 } = await admin.from("docs").select("id,data").eq("collection", "presults");
