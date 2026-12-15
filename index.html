@@ -3365,7 +3365,7 @@ XA.viewCert=(b,id)=>{const w=S.awards.find(x=>x.id===id);if(!w)return true;const
 function awardsList(ws,showWho){return ws.map(w=>{const a=S.athletes.find(x=>x.id===w.athlete);return `<div class="mini" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${I('award')} <b>${showWho?esc(a?a.name:'Former athlete')+' · ':''}${esc(w.level)} Tumbling</b> <span class="foot" style="font-style:normal">· ${nice(iso(w.at))}</span></span><button class="btn ghost sm" data-a="viewCert" data-id="${w.id}">View certificate</button></div>`}).join('')}
 {const _pr=V.progress;V.progress=()=>{const h=_pr();const vt=viewTeams();const ws=S.awards.filter(w=>{const a=S.athletes.find(x=>x.id===w.athlete);return a&&cls(a).some(c=>vt.includes(c))}).sort((a,b)=>b.at-a.at).slice(0,12);
 const box=`<div class="card"><h2>${I('award')} Certificates</h2><p class="sub" style="margin-bottom:6px">When an athlete is marked <b>Competent</b> in every skill of a level, a certificate is created automatically and admin gets a “Ready to move up” follow-up.</p>${awardsList(ws,true)||'<p class="foot">None yet.</p>'}</div>`;
-const i=h.indexOf('<div class="bar">');return i<0?h+box:h.slice(0,i)+box+h.slice(i)}}
+return h}}
 /* athlete home: events & certificates now built into V.aprof (by season) */
 /* ---------- coach ↔ coach messages, shared plans, time off & cover ---------- */
 const otherCoaches=()=>coachList().filter(c=>c!==ME());
