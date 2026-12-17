@@ -83,18 +83,19 @@ Deno.serve(async (req) => {
 async function createUser(admin: any, b: Record<string, any>) {
   const username = cleanUser(b.username);
   const role = b.role;
-  if (!validUser(username)) return json({ error: "Usernames are 3–32 characters: letters, numbers, dots, dashes or underscores." }, 400);
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username);
+  if (role === "parent" ? !isEmail : !validUser(username)) return json({ error: role === "parent" ? "For parents, the username must be their email address." : "Usernames are 3–32 characters: letters, numbers, dots, dashes or underscores." }, 400);
   if (!validPass(b.password)) return json({ error: "Password must be at least 8 characters." }, 400);
   if (!["admin", "coach", "parent"].includes(role)) return json({ error: "Role must be admin, coach or parent." }, 400);
   const display = (b.display_name || username).toString().trim().slice(0, 80);
 
   const { data, error } = await admin.auth.admin.createUser({
-    email: `${username}@${DOMAIN}`, password: b.password, email_confirm: true,
+    email: role === "parent" ? username : `${username}@${DOMAIN}`, password: b.password, email_confirm: true,
     user_metadata: { username, display_name: display },
   });
   if (error) {
     const taken = /already|exists|registered/i.test(error.message);
-    return json({ error: taken ? "That username is already taken." : error.message }, 400);
+    return json({ error: taken ? (role === "parent" ? "There’s already a login for that email address." : "That username is already taken.") : error.message }, 400);
   }
   const { error: pErr } = await admin.from("profiles").insert({
     id: data.user.id, username, display_name: display, role,

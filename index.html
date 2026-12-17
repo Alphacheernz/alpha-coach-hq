@@ -3608,17 +3608,20 @@ function wireKids(){const q=$('#kidQ');if(q)q.oninput=()=>$$('#kidList label').f
 function userForm(p){const isNew=!p;p=p||{display_name:'',username:'',role:'coach',athlete_ids:[]};const pw=genPw();
 $('#dlgBody').innerHTML=`<h2>${isNew?'New login':'Edit '+esc(p.display_name)}</h2><form class="form" id="uf">
 <label>Name<input name="display_name" required value="${esc(p.display_name)}" placeholder="e.g. Ana Smith, or the Brown family"></label>
-${isNew?`<label>Username<input name="username" required value="" placeholder="e.g. ana.smith" autocapitalize="off" autocomplete="off"></label>`:`<p class="foot" style="font-style:normal;margin:0">Username: <code>${esc(p.username)}</code></p>`}
+${isNew?`<label><span id="unL">Username</span><input name="username" required value="" placeholder="e.g. ana.smith" autocapitalize="off" autocomplete="off"></label><p class="foot" id="unH" style="font-style:normal;margin:-6px 0 0" hidden>For parents, their email address is their username.</p>`:`<p class="foot" style="font-style:normal;margin:0">Username: <code>${esc(p.username)}</code></p>`}
 <label>Role<select name="role">${[['coach','Coach'],['admin','Admin'],['parent','Parent']].map(([k,l])=>`<option value="${k}" ${p.role===k?'selected':''}>${l}</option>`).join('')}</select></label>
 <div id="kidBox" ${p.role==='parent'?'':'hidden'}>${kidPicker(p.athlete_ids||[])}</div>
 ${isNew?`<label>Temporary password<input name="password" required minlength="8" value="${pw}"></label><p class="foot" style="font-style:normal;margin:-6px 0 0">They’ll be asked to choose their own password the first time they log in.</p>`:''}
 <p class="err" id="uErr"></p>
 <div class="bar">${isNew?'<button class="btn" id="uGo">Create login</button>':'<button class="btn" id="uGo">Save</button>'}<button type="button" class="btn ghost" data-a="close">Cancel</button>${!isNew&&p.id!==myId?`<button type="button" class="btn ghost" data-a="uActive" data-id="${p.id}">${p.active?'Switch off login':'Switch login back on'}</button><button type="button" class="btn ghost" data-a="uDel" data-id="${p.id}" style="color:#b42318">Delete</button>`:''}</div></form>`;
 const f=$('#uf');const nmI=f.querySelector('[name=display_name]'),unI=f.querySelector('[name=username]');let touched=false;
-if(unI){unI.oninput=()=>touched=true;nmI.oninput=()=>{if(!touched)unI.value=slug(nmI.value)}}
-f.querySelector('[name=role]').onchange=e=>{$('#kidBox').hidden=e.target.value!=='parent'};wireKids();
-f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f);const role=fd.get('role');const kidsSel=role==='parent'?fd.getAll('kid'):[];$('#uGo').disabled=true;$('#uErr').textContent='';
-try{if(isNew){const r=await callAdmin({action:'create',display_name:fd.get('display_name'),username:fd.get('username'),role,athlete_ids:kidsSel,password:fd.get('password')});await loadProfiles();credCard(fd.get('display_name'),r.username,fd.get('password'))}
+const isPar=()=>f.querySelector('[name=role]').value==='parent';
+const kidEmail=()=>{const ids=[...f.querySelectorAll('[name=kid]:checked')].map(x=>x.value);for(const id of ids){const a=S.athletes.find(x=>x.id===id);if(a&&a.email)return a.email.trim().toLowerCase()}return ''};
+const unMode=()=>{if(!unI)return;const pr=isPar();$('#unL').textContent=pr?'Email (their username)':'Username';unI.type=pr?'email':'text';unI.placeholder=pr?'e.g. parent@gmail.com':'e.g. ana.smith';$('#unH').hidden=!pr;if(!touched)unI.value=pr?kidEmail():slug(nmI.value)};
+if(unI){unI.oninput=()=>touched=true;nmI.oninput=()=>{if(!touched&&!isPar())unI.value=slug(nmI.value)}}
+f.querySelector('[name=role]').onchange=e=>{$('#kidBox').hidden=e.target.value!=='parent';unMode()};f.addEventListener('change',e=>{if(e.target.name==='kid'&&isPar()&&!touched&&unI)unI.value=kidEmail()});unMode();wireKids();
+f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f);const role=fd.get('role');if(isNew&&role==='parent'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(fd.get('username')||'').trim())){$('#uErr').textContent='For parents, enter their email address as the username.';return}const kidsSel=role==='parent'?fd.getAll('kid'):[];$('#uGo').disabled=true;$('#uErr').textContent='';
+try{if(isNew){const r=await callAdmin({action:'create',display_name:fd.get('display_name'),username:String(fd.get('username')||'').trim().toLowerCase(),role,athlete_ids:kidsSel,password:fd.get('password')});await loadProfiles();credCard(fd.get('display_name'),r.username,fd.get('password'))}
 else{const {error}=await sb.from('profiles').update({display_name:fd.get('display_name'),role,athlete_ids:kidsSel}).eq('id',p.id);if(error)throw error;await loadProfiles();$('#dlg').close();render();toast('Saved')}}
 catch(err){$('#uErr').textContent=err.message||'Something went wrong';$('#uGo').disabled=false}};if(!$('#dlg').open)$('#dlg').showModal()}
 function credCard(name,username,pw){const site=location.origin+location.pathname;const txt=`Hi ${name}, here’s your Alpha Coach HQ login:\n${site}\nUsername: ${username}\nTemporary password: ${pw}\nYou’ll choose your own password when you first log in.`;
